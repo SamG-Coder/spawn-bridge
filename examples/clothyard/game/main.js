@@ -265,7 +265,6 @@ function frame(now) {
   air.sway.value.set(wind[0] / strength, wind[1] / strength, 0.25 + strength * 0.16, clock);
   view.renderer.uniforms?.[0].copy(air.sway.value);
   view.renderer.uniforms?.[1].copy(air.sun.value);
-  sound.wind(strength / 6);
   for (const mark of marks) mark.update(clock);
   const own = {
     stand: round.stand,

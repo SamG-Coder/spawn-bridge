@@ -3,7 +3,6 @@
 let context = null;
 let loudness = null;
 let noise = null;
-let leaves = null;
 
 export const sound = {
   isOn: true,
@@ -18,11 +17,6 @@ export const sound = {
   turn(isOn) {
     this.isOn = isOn;
     loudness?.gain.setTargetAtTime(isOn ? 0.55 : 0, context.currentTime, 0.05);
-  },
-
-  /** The wind in the leaves, all the time. `strength` is from 0 to 1. */
-  wind(strength) {
-    leaves?.gain.setTargetAtTime(0.02 + 0.075 * strength, context.currentTime, 0.4);
   },
 
   /** The bow creaks while it is drawn. */
@@ -84,17 +78,6 @@ function begin() {
   noise = context.createBuffer(1, context.sampleRate * 2, context.sampleRate);
   const samples = noise.getChannelData(0);
   for (let index = 0; index < samples.length; index += 1) samples[index] = Math.random() * 2 - 1;
-  const source = context.createBufferSource();
-  source.buffer = noise;
-  source.loop = true;
-  const filter = context.createBiquadFilter();
-  Object.assign(filter, { type: "bandpass" });
-  filter.frequency.value = 780;
-  filter.Q.value = 0.45;
-  leaves = context.createGain();
-  leaves.gain.value = 0;
-  source.connect(filter).connect(leaves).connect(loudness);
-  source.start();
 }
 
 /** A gain that is there at once and fades away. */
