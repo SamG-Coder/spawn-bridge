@@ -48,6 +48,7 @@ Every file is cut into pieces, and each piece is a zip archive. That sounds like
 
 - Spawn's store changes pictures and sounds to formats of its own choice. An archive comes back exactly as it was.
 - The store takes nothing above 25 MiB.
+- Spawn never finishes loading a script of several megabytes. In the folder, no piece is larger than half a MiB.
 - When a file changes a little, most of its pieces stay the same, and only the others are uploaded again. The places
   where it is cut depend on what is in it, not on how far it is from the beginning.
 

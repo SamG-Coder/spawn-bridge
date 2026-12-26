@@ -42,6 +42,14 @@ export { window as globalThis, window as self };
 /** What a canvas here gives to paint with is the kind that needs no page. */
 export const CanvasRenderingContext2D = globalThis.OffscreenCanvasRenderingContext2D;
 
+/** How large the page is. Whoever has imported these always sees the latest numbers. */
+export let { innerWidth, innerHeight, devicePixelRatio } = window;
+
+// Nobody has listened before, so everybody else is told after the numbers are right.
+window.addEventListener("resize", () => {
+  ({ innerWidth, innerHeight, devicePixelRatio } = window);
+});
+
 // These are methods of the window, but scripts call them without saying so.
 
 export const fetch = (...details) => window.fetch(...details);

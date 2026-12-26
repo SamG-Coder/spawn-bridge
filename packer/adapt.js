@@ -11,6 +11,7 @@ export const NAMES = new Set([
   ...["window", "self", "globalThis", "document", "navigator", "location", "localStorage", "sessionStorage"],
   ...["performance", "console", "fetch", "Request", "Response", "Blob", "URLSearchParams", "DOMException"],
   ...["requestAnimationFrame", "cancelAnimationFrame", "queueMicrotask", "setTimeout", "setInterval"],
+  ...["innerWidth", "innerHeight", "devicePixelRatio"],
   ...["addEventListener", "removeEventListener", "dispatchEvent", "matchMedia", "getComputedStyle"],
   ...["createImageBitmap", "Image", "Audio", "AudioContext", "Event", "CustomEvent", "Gamepad", "Window"],
   ...["Node", "Element", "HTMLElement", "HTMLCanvasElement", "HTMLImageElement", "HTMLInputElement"],
@@ -26,9 +27,10 @@ const STREAMING = /typeof WebAssembly\.instantiateStreaming\s*===?\s*(["'])funct
 /**
  * Returns the script the way Spawn can run it, and what else it needs: `imports` are the modules it asks for, and
  * `files` those it names with `new URL("…", import.meta.url)`, both as it writes them. `name` is where the script lies,
- * seen from the folder of the page, and `depth` how many folders there are above it in the clone.
+ * seen from the folder of the page. `lookUp(specifier)` returns what to import instead of a name such as "three", or
+ * null.
  */
-export function adapt(source, name) {
+export function adapt(source, name, lookUp = () => null) {
   const code = source.replace(STREAMING, "false");
   const tokens = scan(code);
   const [declared, used] = [declaredIn(tokens), new Set()];
@@ -36,7 +38,12 @@ export function adapt(source, name) {
 
   tokens.forEach((token, index) => {
     const [before, after] = [tokens[index - 1], tokens[index + 1]];
-    if (token.kind === "string" && isSpecifier(tokens, index)) imports.push(textOf(token));
+    if (token.kind === "string" && isSpecifier(tokens, index)) {
+      const specifier = textOf(token);
+      const other = lookUp(specifier);
+      imports.push(specifier);
+      if (other) changes.push({ start: token.start, end: token.end, text: JSON.stringify(other) });
+    }
     if (token.kind !== "name" || before?.text === "." || before?.text === "?.") return;
     if (token.text === "import" && after?.text === "." && tokens[index + 2]?.text === "meta") {
       readMeta(tokens, index, { name, files, changes });

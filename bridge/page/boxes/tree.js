@@ -16,7 +16,7 @@ import { drawingOf, drawingStyle, isDrawing } from "./drawing.js";
 import { extrasOf, isAnchor } from "./extras.js";
 import { fieldStyle, fieldText, isField, watchField } from "./field.js";
 import { groundStyle, isPage } from "./ground.js";
-import { imageStyle, isImage } from "./image.js";
+import { canvasStyle, imageStyle, isCanvas, isImage } from "./image.js";
 import { isSlider, SLIDER } from "./slider.js";
 import { isSubgrid, subgridStyle } from "./subgrid.js";
 import { isTick, TICK } from "./tick.js";
@@ -109,6 +109,7 @@ function stillStyle(element) {
   if (isSlider(element)) style += SLIDER;
   if (isTick(element)) style += TICK;
   if (isImage(element)) style += imageStyle(element);
+  if (isCanvas(element)) style += canvasStyle(element);
   if (isField(element)) style += fieldStyle(element);
   // The ground of the page would cover the picture behind it, which is painted on the same ground: see `picture.js`.
   if (isPage(element)) style += groundStyle(element, behind.isShown());

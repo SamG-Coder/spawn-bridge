@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Clothyard</title>
+    <link rel="stylesheet" href="style.css" />
+    <script type="importmap">
+      { "imports": { "three": "./vendor/three.module.js" } }
+    </script>
+  </head>
+  <body>
+    <canvas id="view"></canvas>
+    <div id="hud" hidden>
+      <div id="mark"><b id="where"></b><span id="what"></span></div>
+      <div id="points"><b id="score">0</b><span>points</span></div>
+      <div id="wind">
+        <svg id="vane" viewBox="-20 -20 40 40"><path d="M0 -16 L8 12 L0 6 L-8 12 Z" /></svg><b id="speed"></b>
+      </div>
+      <div id="quiver"></div>
+      <div id="sight">
+        <i id="dot"></i>
+        <i class="pin"><span>40</span></i>
+        <i class="pin"><span>60</span></i>
+        <i class="pin"><span>80</span></i>
+      </div>
+      <div id="call"></div>
+      <div id="tags"></div>
+    </div>
+    <main id="menu">
+      <h1>Clothyard</h1>
+      <p id="story">Six marks in an October wood. Three arrows for each.</p>
+      <ul id="how">
+        <li><b>Hold</b> to draw, <b>move</b> to aim</li>
+        <li><b>Let go</b> to loose the arrow</li>
+        <li><b>Aim high</b> when it is far, and watch the wind</li>
+      </ul>
+      <button id="play" disabled>Growing the wood…</button>
+      <div id="wishes">
+        <label><input id="sound" type="checkbox" checked /> Sound</label>
+        <label><input id="fine" type="checkbox" checked /> Full forest</label>
+      </div>
+      <ol id="top"></ol>
+      <p id="company"></p>
+    </main>
+    <script type="module" src="game/main.js"></script>
+  </body>
+</html>

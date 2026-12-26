@@ -1,5 +1,6 @@
 // `<canvas>`. What is painted on it is shown by `picture.js`, behind the interface.
 
+import { changes } from "./changes.js";
 import { HTMLElement } from "./html_element.js";
 
 export class HTMLCanvasElement extends HTMLElement {
@@ -18,6 +19,7 @@ export class HTMLCanvasElement extends HTMLElement {
     this.#width = Math.max(Math.trunc(pixels), 0);
     // As in every browser, this also empties the canvas.
     if (this.surface) this.surface.width = this.#width;
+    changes.value(this);
   }
 
   get height() {
@@ -27,12 +29,18 @@ export class HTMLCanvasElement extends HTMLElement {
   set height(pixels) {
     this.#height = Math.max(Math.trunc(pixels), 0);
     if (this.surface) this.surface.height = this.#height;
+    changes.value(this);
   }
 
   /** "2d", or "webgpu" if the game has brought a card (see `gpu/card.js`). Null for everything else. */
   getContext(kind, options) {
     this.#context ??= kind === "2d" ? this.#paint(options) : this.ownerDocument.screen.context(this, kind);
     return this.#context;
+  }
+
+  /** Gives the canvas to somebody who draws its picture in another way, behind the page. */
+  claim(context) {
+    this.#context = context;
   }
 
   /** Whether anybody has asked for something to paint with. */

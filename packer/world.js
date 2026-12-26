@@ -3,12 +3,13 @@
 const HEAD = "Written by the packer of spawn-bridge. Do not edit";
 
 /** The script that Spawn runs first. */
-export function bootScript({ entries, players, options }) {
+export function bootScript({ entries, players, options, three }) {
   const run = entries.map((name) => `    await (await import(${JSON.stringify(`./game/${name}`)})).ready;\n`).join("");
   return [
     `// ${HEAD}.`,
     'import { start } from "./bridge/start.js";',
     'import * as content from "./bridge/content.js";',
+    ...(three ? ['import { isBusy, three } from "./bridge/three/index.js";'] : []),
     ...(options ? [`import options from ${JSON.stringify(`./${options}`)};`] : []),
     "",
     "// How many people fit into one room. Spawn reads this line before anything runs, so it has to be a plain number.",
@@ -16,6 +17,7 @@ export function bootScript({ entries, players, options }) {
     "",
     "start({",
     "  content,",
+    ...(three ? ["  isBusy,", "  three,"] : []),
     ...(options ? ["  ...options,"] : []),
     "  async run() {",
     `${run}  },`,
@@ -38,8 +40,20 @@ export function versionScript(version) {
   );
 }
 
+/** Files with shaders, textures and passes that the engine has to know of before anything uses them. */
+const THREE = ["pictures", "look", "light", "tone", "shade", "scene"].map((name) => `bridge/three/${name}`);
+
 /** The tools of a room. */
-export const worldFile = (hasBoards) => `# ${HEAD}.\ntools: [boot${hasBoards ? ", bridge/things/ranks" : ""}]\n`;
+export function worldFile(hasBoards, hasThree) {
+  const tools = [...(hasThree ? THREE : []), "boot", ...(hasBoards ? ["bridge/things/ranks"] : [])];
+  return `# ${HEAD}.\ntools: [${tools.join(", ")}]\n`;
+}
+
+/** The sizes of pictures in `bridge/three/settings.js`. */
+export const threeScript = ({ texture = 512, shadow = 2048 }) =>
+  `// What the game's settings say about Three.js. ${HEAD}.\n` +
+  `/** Texels along each side of every picture. */\nexport const size = ${texture};\n\n` +
+  `/** The same for the picture of the shadows. */\nexport const shadow = ${shadow};\n`;
 
 /** What a player owns. */
 export function playerFile(hasBoards) {
@@ -60,12 +74,16 @@ export function configFile({ name, description, boards }) {
     "engine:",
     "  core: 2",
   ];
-  const all = Object.entries(boards);
-  if (all.length > 0) lines.push("leaderboards:");
-  for (const [key, { name: title = key, direction = "desc" }] of all) {
-    lines.push(`  ${key}: { name: ${JSON.stringify(title)}, direction: ${direction} }`);
-  }
-  return `${lines.join("\n")}\n`;
+  return `${[...lines, ...boardLines(boards)].join("\n")}\n`;
+}
+
+/** The leaderboards, as `world.config.yaml` wants them. */
+export function boardLines(boards) {
+  const lines = Object.entries(boards).map(
+    ([key, { name = key, direction = "desc" }]) =>
+      `  ${key}: { name: ${JSON.stringify(name)}, direction: ${direction} }`,
+  );
+  return lines.length > 0 ? ["leaderboards:", ...lines] : [];
 }
 
 export const DATABASE = `-- The best result of each player on each board.

@@ -36,13 +36,14 @@ function find() {
  *
  * - `content` is the page: `{ body, styles, outermost, query }`, taken from the game's own by the packer.
  * - `run()` loads and starts the game's own code. It is called once there is a player.
+ * - `three` is what draws the scenes of Three.js, if the game has any.
  * - Everything else goes to `page.open()`: `card`, `decode`, `isBusy` and `farewell`.
  *
- * The game finds the room and the leaderboards in `window.host`, as `room` and `boards`. In a browser there is no such
- * thing, which is how a game can tell.
+ * The game finds the room and the leaderboards in `window.host`, as `room` and `boards`, and `three` if it is there.
+ * In a browser there is no such thing, which is how a game can tell.
  */
-export function start({ content, run, ...options }) {
-  window.host = { room: people.together, boards: results.boards };
+export function start({ content, run, three, ...options }) {
+  window.host = { room: people.together, boards: results.boards, ...(three && { three }) };
   page.open({ ...content, fetch, ...options });
   // Where it stands does not matter: the page is drawn flat onto the display.
   spawn({ camera: 1, at: [1, 0, 0, 0], rotation: [0, 0, 0], "bridge/things/eye": true });

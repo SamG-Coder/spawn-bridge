@@ -1,0 +1,40 @@
+/* A scene that covers the page, with something of the page on it. */
+body {
+  margin: 0;
+  overflow: hidden;
+  background: #402020;
+  font: 16px sans-serif;
+}
+
+#view {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+#chart {
+  position: absolute;
+  right: 24px;
+  bottom: 24px;
+}
+
+#label {
+  position: absolute;
+  left: 24px;
+  top: 24px;
+  margin: 0;
+  padding: 12px 16px;
+  color: #ffffff;
+  background: rgba(20, 30, 40, 0.6);
+}
+
+#sun {
+  position: absolute;
+  left: 24px;
+  top: 90px;
+  padding: 10px;
+  border: 0;
+  color: #102030;
+  background: #ffe0a0;
+}

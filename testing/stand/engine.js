@@ -7,6 +7,7 @@ import { Others } from "./others.js";
 import { openPicture } from "./picture.js";
 import { loadProperties, runJobs, stepRoom } from "./properties.js";
 import { having, remove, Thing, world } from "./things.js";
+import { standThree } from "./three.js";
 
 const { room: roomName, player: playerName, properties, tools, you } = JSON.parse(
   document.querySelector("#facts").textContent,
@@ -48,6 +49,7 @@ Object.assign(globalThis, {
   files: { bytes: loadBytes },
   open: (address) => console.info(`the game wants to open ${address}`),
   mainCamera: null,
+  standThree,
 });
 
 async function loadBytes(name) {

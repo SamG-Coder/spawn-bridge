@@ -8,9 +8,10 @@ import path from "node:path";
 import { test } from "node:test";
 import { listingModule, pack as packFiles } from "../../packer/archives.js";
 import { filesIn, Folder } from "../../packer/folder.js";
+import { gather } from "../../packer/modules.js";
 import { pack } from "../../packer/pack.js";
 import { readPage } from "../../packer/page.js";
-import { LEAST, MOST, pieces } from "../../packer/pieces.js";
+import { LEAST, MOST, MOST_IN_SCRIPT, pieces } from "../../packer/pieces.js";
 import { complete } from "../../packer/settings.js";
 import { zip } from "../../packer/zip.js";
 import "./engine.js";
@@ -146,6 +147,15 @@ test("leaderboards bring their table and their rule", async (t) => {
   assert.match(read(out, "database.sql"), /CREATE TABLE results/);
 });
 
+test("a new game on Spawn has settings of its own, so the author hears of missing leaderboards", async (t) => {
+  const mine = 'name: "New"\nengine:\n  core: 2\n';
+  const [game, out] = [folderWith(t, GAME), folderWith(t, { "world.config.yaml": mine })];
+  const heard = [];
+  await pack(complete({ out, boards: { wins: { name: "Wins" } } }, game), (words) => heard.push(words));
+  assert.equal(read(out, "world.config.yaml"), mine);
+  assert.match(heard.join("\n"), /^leaderboards:\n {2}wins: \{ name: "Wins", direction: desc \}$/m);
+});
+
 test("overrides win over the bridge", async (t) => {
   const [game, out] = [folderWith(t, { ...GAME, "over/bridge/page/picture.js": "// ours\n" }), folderWith(t)];
   await pack(complete({ out, overrides: "over" }, game));
@@ -155,7 +165,40 @@ test("overrides win over the bridge", async (t) => {
 test("what cannot run says why", async (t) => {
   const out = folderWith(t);
   const packWith = (files) => pack(complete({ out }, folderWith(t, { ...GAME, ...files })));
-  await assert.rejects(packWith({ "main.js": 'import * as three from "three";' }), /Bundle the game first/);
+  await assert.rejects(packWith({ "main.js": 'import * as three from "three";' }), /bundle the game first/);
   await assert.rejects(packWith({ "main.js": 'import "../secret.js";' }), /outside the page's folder/);
   await assert.rejects(packWith({ "main.js": 'import "./missing.js";' }), /missing\.js is missing/);
+});
+
+test("an import map says which file is behind a name", () => {
+  const map = '<script type="importmap">{ "imports": { "three": "./vendor/three.js", "lib/": "/lib/" } }</script>';
+  const { imports } = readPage("index.html", loader({ "index.html": map }));
+  const files = {
+    "game/main.js": 'import { a } from "three";\nimport "lib/b.js";\n',
+    "vendor/three.js": "export const a = 1;\n",
+    "lib/b.js": "1;\n",
+  };
+  const { scripts } = gather(["game/main.js"], (name) => files[name], imports);
+  assert.deepEqual([...scripts.keys()].sort(), Object.keys(files).sort());
+  assert.match(scripts.get("game/main.js"), /from "\.\.\/vendor\/three\.js";\nimport "\.\.\/lib\/b\.js"/);
+  assert.throws(() => gather(["game/main.js"], (name) => files[name]), /no import map/);
+  const far = map.replace("./vendor", "https://example.com");
+  assert.throws(() => readPage("index.html", loader({ "index.html": far })), /nothing from elsewhere/);
+});
+
+test("scripts that hold files stay short enough for Spawn to load", () => {
+  const { listing } = packFiles([["a.bin", randomBytes(MOST_IN_SCRIPT * 2.5)]], "folder");
+  assert.deepEqual(listing["a.bin"].map(([, , size]) => size / MOST_IN_SCRIPT), [1, 1, 0.5]);
+});
+
+test("the renderer for Three.js is only there for games that want it", async (t) => {
+  const page = { "index.html": '<script type="module" src="a.js"></script>', "a.js": "1;\n" };
+  const [game, plain, deep] = [folderWith(t, page), folderWith(t), folderWith(t)];
+  await pack(complete({ out: plain }, game));
+  await pack(complete({ out: deep, three: { texture: 1024 } }, game));
+  assert.ok(!filesIn(plain).some((name) => name.startsWith("bridge/three/")));
+  assert.match(read(deep, "bridge/three/settings.js"), /size = 1024;[\s\S]*shadow = 2048;/);
+  assert.match(read(deep, "bridge/page/picture.js"), /isClear: true/);
+  assert.match(read(deep, "world.yml"), /bridge\/three\/scene, boot\]/);
+  assert.throws(() => complete({ three: { texture: 500 } }, game), /"three" has to be/);
 });

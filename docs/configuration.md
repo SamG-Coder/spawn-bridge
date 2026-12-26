@@ -29,6 +29,7 @@ It is a module, so it may compute things. A name that is no setting is an error,
 | [`store`](#store) | `"folder"` | Where those files are kept |
 | [`players`](#players) | `8` | How many people fit into a room |
 | [`boards`](#boards) | `{}` | Leaderboards |
+| [`three`](three.md#turning-it-on) | `false` | `true`, or an object with sizes, if the game draws with Three.js |
 | [`query`](#query) | `""` | The end of the page's address |
 | [`styles`](#styles) | `[]` | More CSS, only for Spawn |
 | [`overrides`](#overrides) | | Files that replace those of the bridge |
@@ -47,6 +48,7 @@ command line wins.
 ### name and description
 
 Written into `world.config.yaml` if there is none. From then on that file is yours: a change here does nothing.
+New games on Spawn come with that file, so there the packer only tells you which lines the leaderboards need.
 
 ### assets
 

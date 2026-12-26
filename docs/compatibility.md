@@ -10,6 +10,7 @@ What of a browser is there. If something is missing from these tables, assume th
 | HTML and CSS | yes, as below |
 | `<canvas>` with `getContext("2d")` | yes. The browser's own, through an `OffscreenCanvas` |
 | `<canvas>` with `getContext("webgpu")` | recorded only: see [WebGPU](webgpu.md) |
+| Three.js | yes, with the bridge's renderer in place of `WebGLRenderer`: see [Three.js](three.md) |
 | `<canvas>` with `webgl`, `webgl2` or `bitmaprenderer` | no: `getContext` returns `null` |
 | WebAssembly | yes |
 

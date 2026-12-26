@@ -9,7 +9,7 @@ import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { promisify } from "node:util";
-import { pieces } from "./pieces.js";
+import { MOST_IN_SCRIPT, pieces } from "./pieces.js";
 import { zip } from "./zip.js";
 
 const run = promisify(execFile);
@@ -28,8 +28,9 @@ export const fingerprint = (bytes) => createHash("sha256").update(bytes).digest(
  */
 export function pack(files, place) {
   const [listing, archives] = [{}, new Map()];
+  const most = place === "folder" ? MOST_IN_SCRIPT : undefined;
   for (const [name, bytes] of files) {
-    listing[name] = pieces(bytes).map((piece) => {
+    listing[name] = pieces(bytes, most).map((piece) => {
       const archive = zip(piece);
       const mark = fingerprint(archive);
       const address = place === "store" ? `cdn/value.${mark}.zip` : `files/${mark.slice(0, 16)}.js`;

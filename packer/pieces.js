@@ -8,6 +8,8 @@ const MIB = 2 ** 20;
 export const LEAST = MIB;
 /** Most bytes in a piece. The store takes 25 MiB, and packing may add a little to what is packed already. */
 export const MOST = 24 * MIB;
+/** The same for scripts in the game's folder. Spawn never finishes loading one of several megabytes. */
+export const MOST_IN_SCRIPT = MIB / 2;
 /** A cut lies where the running hash is below this: after another 2 MiB on average. */
 const LIMIT = 2 ** 32 / (2 * MIB);
 
@@ -19,19 +21,19 @@ const TABLE = Uint32Array.from({ length: 256 }, (_, byte) => {
   return state ^ (state >>> 14);
 });
 
-/** Splits bytes into pieces, in order and without gaps. An empty file has none. */
-export function pieces(bytes) {
+/** Splits bytes into pieces, in order and without gaps. None is longer than `most`. An empty file has none. */
+export function pieces(bytes, most = MOST) {
   const found = [];
   for (let start = 0; start < bytes.length; ) {
-    const end = start + lengthOf(bytes.subarray(start));
+    const end = start + lengthOf(bytes.subarray(start), most);
     found.push(bytes.subarray(start, end));
     start = end;
   }
   return found;
 }
 
-function lengthOf(bytes) {
-  const most = Math.min(bytes.length, MOST);
+function lengthOf(bytes, longest) {
+  const most = Math.min(bytes.length, longest);
   let hash = 0;
   for (let at = LEAST; at < most; at += 1) {
     // Every step pushes older bytes further out, so the hash knows only the last 32.

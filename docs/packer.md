@@ -50,7 +50,8 @@ nowhere, the import is there but unused. That is harmless.
 
 `import "./other.js"` and `import("./other.js")` are followed. Both need a relative path with its ending.
 
-A bare name such as `import "three"` stops the packer: there is no `node_modules` on Spawn. Bundle first:
+A bare name such as `import "three"` needs an import map in the page that says which file is behind it. The file has to
+lie beside the page. Without one the packer stops: there is no `node_modules` on Spawn. You can also bundle first:
 
 ```sh
 npx esbuild src/main.js --bundle --format=esm --outfile=dist/main.js

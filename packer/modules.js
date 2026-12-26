@@ -5,28 +5,39 @@ import { adapt } from "./adapt.js";
 
 /**
  * Follows the imports of some modules. `read(name)` returns the text of a file, by its name seen from the folder of the
- * page. Returns the finished scripts by their names, and the other files they load.
+ * page. `known` has the files behind names such as "three", as the page's import map says. Returns the finished scripts
+ * by their names, and the other files they load.
  */
-export function gather(entries, read) {
+export function gather(entries, read, known = {}) {
   const scripts = new Map();
   const files = new Set();
   const waiting = [...entries];
   while (waiting.length > 0) {
     const name = waiting.pop();
     if (scripts.has(name)) continue;
-    const { text, imports, files: named } = adapt(read(name), name);
+    const { text, imports, files: named } = adapt(read(name), name, (specifier) => lookUp(specifier, name, known));
     scripts.set(name, text);
-    for (const specifier of imports) waiting.push(resolve(specifier, name));
+    for (const specifier of imports) waiting.push(resolve(lookUp(specifier, name, known) ?? specifier, name));
     for (const file of named) files.add(path.posix.join(path.posix.dirname(name), file));
   }
   return { scripts, files: [...files] };
 }
 
+/** The file that an import map has for a name, seen from the script `from`. Null if it has none. */
+export function lookUp(specifier, from, known) {
+  const folder = Object.keys(known).filter((name) => name.endsWith("/") && specifier.startsWith(name));
+  const [name] = specifier in known ? [specifier] : folder.sort((one, other) => other.length - one.length);
+  if (name === undefined) return null;
+  const file = path.posix.normalize(known[name].replace(/^\//, "") + specifier.slice(name.length));
+  const way = path.posix.relative(path.posix.dirname(from), file);
+  return way.startsWith(".") ? way : `./${way}`;
+}
+
 function resolve(specifier, from) {
   if (!/^\.{0,2}\//.test(specifier)) {
     throw new Error(
-      `${from} imports "${specifier}", which is not a file of the game. Bundle the game first (with esbuild, Vite or ` +
-        "Rollup, for example) and pack what comes out",
+      `${from} imports "${specifier}", which is not a file of the game, and the page has no import map with it. ` +
+        "Add it there, or bundle the game first (with esbuild, Vite or Rollup, for example) and pack what comes out",
     );
   }
   const name = specifier.startsWith("/")

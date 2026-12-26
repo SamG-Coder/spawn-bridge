@@ -1,0 +1,42 @@
+// Everything that hides what is behind it, and is only seen from outside.
+
+import "./scene.js";
+
+export const schema = { count: "u32" };
+export const local = true;
+export const vertexCount = 192;
+export const instances = "bridge_three_solid_count";
+export const pointerEvents = "none";
+export const pipeline = { cullMode: "back" };
+
+export const shader = `
+  struct VertexOutput {
+      @builtin(position) to: vec4f,
+      place: vec3f,
+      normal: vec3f,
+      uv: vec2f,
+      color: vec3f,
+      wind: vec4f,
+      which: vec2f,
+  }
+
+  fn vertex(v: VertexInput, k: Thing, j: u32) -> VertexOutput {
+      if (j >= u32(threeFrame.counts.x)) {
+          return VertexOutput(threeNowhere(), vec3f(0.0), vec3f(0.0), vec2f(0.0), vec3f(0.0), vec4f(0.0), vec2f(0.0));
+      }
+      let o = threeCorner(threeSolid[j], v.vertexIndex);
+      return VertexOutput(threeClip(o.at), o.at, o.normal, o.uv, o.color, o.wind, vec2f(o.material, o.takesShade));
+  }
+
+  @diagnostic(off, derivative_uniformity)
+  fn fragment(c: VertexOutput) -> vec4f {
+      let material = threeMaterials[u32(c.which.x + 0.5)];
+      // Three.js counts rows of pixels from below.
+      let slopes = mat2x3f(dpdx(c.place), -dpdy(c.place));
+      let steps = mat2x2f(dpdx(c.uv), -dpdy(c.uv));
+      let base = threeColorAt(material, c.uv, steps[0], steps[1]);
+      let surface = ThreeSurface(c.place, c.normal, c.uv, c.color, c.wind, vec2f(c.pixel), c.which.y > 0.5);
+      let seen = threeSurface(surface, material, base, c.frontFacing, slopes, steps);
+      return vec4f(seen.rgb, 1.0);
+  }
+`;

@@ -25,14 +25,19 @@ const attribute = (text, name) => new RegExp(`\\b${name}\\s*=\\s*["']?([^"'\\s>]
  *
  * - `body` and `styles` as texts, and `outermost`, the attributes of `<html>` and `<body>`,
  * - `entries`, the names of the scripts in the order they run,
+ * - `imports`, the names that modules may import and the files behind them, from the page's import map,
  * - `inline`, the scripts that are written into the page, by the names they get,
  * - `files`, the names of everything else that the page and its styles ask for.
  */
 export function readPage(name, load) {
   const html = load(name).toString("utf8").replace(COMMENT, "");
-  const [files, inline, entries] = [new Set(), new Map(), []];
+  const [files, inline, entries, imports] = [new Set(), new Map(), [], {}];
   for (const [, attributes, code] of html.matchAll(SCRIPT)) {
     const [address, type] = [attribute(attributes, "src"), attribute(attributes, "type")];
+    if (type?.toLowerCase() === "importmap") {
+      Object.assign(imports, importsIn(code, name));
+      continue;
+    }
     if (type && !/^(module|text\/javascript|application\/javascript)$/i.test(type)) {
       throw new Error(`${name} has a <script type="${type}">, which means nothing on Spawn`);
     }
@@ -50,7 +55,17 @@ export function readPage(name, load) {
   const body = (BODY.exec(page)?.[2] ?? page).replace(STYLE, "").trim();
   for (const [, address] of body.matchAll(FILE)) if (!address.startsWith("data:")) files.add(address);
   const outermost = { html: attributesOf(page, "html"), body: attributesOf(page, "body") };
-  return { body, styles: styles.filter(Boolean).join("\n"), outermost, entries, inline, files };
+  return { body, styles: styles.filter(Boolean).join("\n"), outermost, entries, imports, inline, files };
+}
+
+/** What a page says about names such as "three". */
+function importsIn(code, name) {
+  const { imports = {} } = JSON.parse(code);
+  for (const [word, address] of Object.entries(imports)) {
+    if (!/^(https?:)?\/\//.test(address)) continue;
+    throw new Error(`${name} has "${word}" from ${address}: games on Spawn load nothing from elsewhere. Copy it here`);
+  }
+  return imports;
 }
 
 function stylesOf([, attributes, css, link], name, load, files) {

@@ -30,9 +30,10 @@ export class Folder {
     this.#put(name, text);
   }
 
-  /** Writes a file that belongs to the author from then on. Nothing happens if there is one. */
+  /** Writes a file that belongs to the author from then on. Returns what it says: nothing happens if there is one. */
   offer(name, text) {
     if (!this.has(name)) this.#put(name, text);
+    return fs.readFileSync(path.join(this.#root, name), "utf8");
   }
 
   #put(name, text) {

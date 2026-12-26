@@ -1,19 +1,26 @@
 // Checks what every file of this repository has to keep to: `npm run check`. Prints what does not, and where.
 
-import { execFileSync } from "node:child_process";
+import { execFile, execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { filesIn } from "../packer/folder.js";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const LONGEST = 120;
 const TEXT = /\.(js|css|html|md|json|yml|svg)$/;
-/** Folders that are not part of the repository. */
-const SKIPPED = /^(\.git|node_modules)\/|(^|\/)\.spawn-bridge\//;
+/** Written by others. */
+const SKIPPED = /(^|\/)vendor\//;
+/** Programs that look for mistakes at the same time. */
+const AT_ONCE = 8;
 
 const troubles = [];
-const names = filesIn(ROOT).filter((name) => TEXT.test(name) && !SKIPPED.test(name));
+const scripts = [];
+// Git knows what belongs to the repository. Walking through the folders would end up in every `node_modules`.
+const asked = ["ls-files", "--cached", "--others", "--exclude-standard"];
+const listed = execFileSync("git", asked, { cwd: ROOT, encoding: "utf8" });
+const names = listed
+  .split("\n")
+  .filter((name) => TEXT.test(name) && !SKIPPED.test(name) && fs.existsSync(path.join(ROOT, name)));
 
 for (const name of names) {
   const text = fs.readFileSync(path.join(ROOT, name), "utf8");
@@ -27,18 +34,25 @@ for (const name of names) {
   });
   if (name.endsWith(".js")) {
     if (!/^(#!.*\n)?(\/\/|\/\*\*|export default)/.test(text)) say("does not begin by saying what it is for");
-    checkSyntax(text, say);
+    scripts.push([text, say]);
   }
   if (name.endsWith(".md")) checkLinks(name, text, say);
 }
 
+await Promise.all(
+  Array.from({ length: AT_ONCE }, async () => {
+    while (scripts.length > 0) await checkSyntax(...scripts.pop());
+  }),
+);
+
 function checkSyntax(text, say) {
-  try {
-    const how = { input: text, stdio: ["pipe", "ignore", "pipe"] };
-    execFileSync(process.execPath, ["--check", "--input-type=module"], how);
-  } catch (error) {
-    say(String(error.stderr).split("\n").find((line) => line.includes("Error")) ?? "is not JavaScript");
-  }
+  return new Promise((done) => {
+    const node = execFile(process.execPath, ["--check", "--input-type=module"], (error, _, words) => {
+      if (error) say(words.split("\n").find((line) => line.includes("Error")) ?? "is not JavaScript");
+      done();
+    });
+    node.stdin.end(text);
+  });
 }
 
 /** Every link to a file here has to lead somewhere, and to a heading if it names one. */

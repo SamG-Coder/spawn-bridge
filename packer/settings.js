@@ -9,6 +9,15 @@ export const SETTINGS_FILE = "spawn-bridge.config.js";
 const isText = (value) => typeof value === "string";
 const isTexts = (value) => Array.isArray(value) && value.every(isText);
 
+/** Settings of the renderer for Three.js: texels along the side of a picture, and of the one with the shadows. */
+const THREE = {
+  texture: (value) => [128, 256, 512, 1024, 2048].includes(value),
+  shadow: (value) => Number.isInteger(value) && value >= 256 && value <= 8192,
+};
+
+const isThree = (value) =>
+  typeof value === "object" && Object.entries(value).every(([name, size]) => THREE[name]?.(size) ?? false);
+
 /** Every setting: what it is without being said, what it has to be, and how to say so. */
 const SETTINGS = {
   page: { otherwise: "index.html", check: isText, wants: "the name of an HTML file" },
@@ -24,6 +33,11 @@ const SETTINGS = {
   styles: { otherwise: [], check: isTexts, wants: "a list of CSS files beside the page" },
   overrides: { otherwise: null, check: isText, wants: "a folder" },
   options: { otherwise: null, check: isText, wants: "the name of a module in the overrides" },
+  three: {
+    otherwise: false,
+    check: (value) => typeof value === "boolean" || isThree(value),
+    wants: "true, or an object such as { texture: 1024, shadow: 4096 }",
+  },
   query: { otherwise: "", check: (value) => /^(\?.*)?$/.test(value), wants: 'a text such as "?debug"' },
   players: {
     otherwise: 8,

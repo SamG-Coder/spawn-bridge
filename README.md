@@ -12,6 +12,11 @@ Runs web games on [Spawn](https://www.spawn.co) without rewriting them, and test
 
 *The [example](examples/fireflies), an ordinary web page, running in Spawn's own engine.*
 
+![The example game Clothyard: a drawn bow in an autumn wood](docs/tutorial/wood.jpg)
+
+*[Clothyard](examples/clothyard), an archery game made with Three.js. [Play it on Spawn](https://www.spawn.co/@samgcoder/clothyard),
+or read [how it was built](docs/tutorial.md).*
+
 ## The problem
 
 A game on Spawn is a folder of scripts that runs inside Spawn's engine. There is no page: no `document`, no CSS, no
@@ -59,7 +64,8 @@ npx spawn-bridge pack     # writes it into the clone of your Spawn game
 | A 2D canvas | Yes. All canvases lie behind the rest of the page. |
 | WebAssembly | Yes, together with any of the others. |
 | WebGPU | With work: the bridge records what the game asks for, and [you write the part](docs/webgpu.md) that draws it with Spawn's engine. |
-| WebGL | No. |
+| Three.js | Yes, with a small change: the bridge brings [a renderer](docs/three.md) that takes the same scene. |
+| WebGL without Three.js | No. |
 
 Games that use a framework or packages from npm have to be bundled first, with esbuild, Vite or Rollup for example.
 
@@ -68,6 +74,7 @@ Games that use a framework or packages from npm have to be bundled first, with e
 **Begin here**
 
 - [Getting started](docs/getting-started.md): from a web game to a preview on Spawn
+- [Tutorial](docs/tutorial.md): a Three.js game in ten stages, from the first tree to the published game
 - [Configuration](docs/configuration.md): every setting and every command
 - [Compatibility](docs/compatibility.md): which HTML, CSS and browser functions work, and what looks different
 - [Troubleshooting](docs/troubleshooting.md): messages, and what to do about them
@@ -79,6 +86,7 @@ Games that use a framework or packages from npm have to be bundled first, with e
 - [Input](docs/input.md): mouse, touch, keyboard, gamepads
 - [Multiplayer](docs/multiplayer.md): the people in the room, and leaderboards
 - [Testing](docs/testing.md): the stand, scenarios and the browser driver
+- [Three.js](docs/three.md): scenes in 3D
 - [WebGPU](docs/webgpu.md): bringing a renderer of your own
 
 **How it works**

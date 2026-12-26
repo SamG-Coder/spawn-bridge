@@ -25,20 +25,25 @@ export async function pack(settings, say = () => {}) {
   const root = path.dirname(settings.page);
   const load = (name) => loadFrom(root, name);
   const page = readPage(path.basename(settings.page), load);
-  const { scripts, files } = gather(page.entries, (name) => page.inline.get(name) ?? load(name).toString("utf8"));
+  const { scripts, files } = gather(
+    page.entries,
+    (name) => page.inline.get(name) ?? load(name).toString("utf8"),
+    page.imports,
+  );
   const styles = [page.styles, ...settings.styles.map((name) => readStyles(name, load, page.files))].join("\n");
   const assets = new Set([...page.files, ...files, ...settings.assets.flatMap((name) => expand(root, name))]);
   const { listing, archives } = packFiles([...assets].sort().map((name) => [name, load(name)]), settings.store);
 
   const out = new Folder(settings.out);
-  for (const name of filesIn(BRIDGE)) out.write(`bridge/${name}`, read(path.join(BRIDGE, name)));
+  for (const [name, file] of bridgeFor(settings)) out.write(`bridge/${name}`, read(path.join(BRIDGE, file)));
+  if (settings.three) out.write("bridge/three/settings.js", world.threeScript(settings.three));
   // Whoever passes the bridge on has to pass on its licence.
   out.write("bridge/LICENSE.txt", read(LICENCE));
   for (const [name, text] of scripts) out.write(`game/${name}`, text);
   out.write("bridge/content.js", world.contentScript({ ...page, styles, query: settings.query }));
   out.write("bridge/files/listing.js", listingModule(listing));
   if (settings.store === "folder") for (const [address, archive] of archives) out.write(address, written(archive));
-  writeWorld(out, page, settings);
+  writeWorld(out, page, settings, say);
   if (settings.overrides) {
     for (const name of filesIn(settings.overrides)) out.write(name, read(path.join(settings.overrides, name)));
   }
@@ -55,13 +60,26 @@ export async function pack(settings, say = () => {}) {
   return { scripts: scripts.size, files: assets.size, bytes };
 }
 
-function writeWorld(out, page, settings) {
+/** The files of the bridge that a game needs: the names they get, and where they are. */
+function bridgeFor({ three }) {
+  const files = new Map(filesIn(BRIDGE).map((name) => [name, name]));
+  for (const name of files.keys()) if (!three && name.startsWith("three/")) files.delete(name);
+  // The page's own canvases then lie on the scene.
+  if (three) files.set("page/picture.js", "three/picture.js").delete("three/picture.js");
+  return files;
+}
+
+function writeWorld(out, page, settings, say) {
   const hasBoards = Object.keys(settings.boards).length > 0;
   out.write("boot.js", world.bootScript({ ...settings, entries: page.entries }));
-  out.write("world.yml", world.worldFile(hasBoards));
+  out.write("world.yml", world.worldFile(hasBoards, Boolean(settings.three)));
   out.write("you.yml", world.playerFile(hasBoards));
   if (hasBoards) out.write("database.sql", world.DATABASE);
-  out.offer("world.config.yaml", world.configFile(settings));
+  const config = out.offer("world.config.yaml", world.configFile(settings));
+  if (hasBoards && !/^leaderboards:/m.test(config)) {
+    say("world.config.yaml was there already, and has no leaderboards. Add these lines to it:");
+    say(world.boardLines(settings.boards).join("\n"));
+  }
 }
 
 /** Text files get the same line ends on every system, so that they always have the same fingerprint. */
