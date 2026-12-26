@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Fireflies</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <canvas id="meadow"></canvas>
+    <header id="score" hidden>
+      <span>Caught <b id="caught">0</b></span>
+      <span>Time <b id="left">0</b></span>
+    </header>
+    <main id="menu">
+      <img src="art/lantern.svg" alt="" width="72" height="72" />
+      <h1>Fireflies</h1>
+      <p id="story">Catch as many as you can before the lantern goes out.</p>
+      <label class="row">Your name <input id="name" maxlength="16" placeholder="Nobody" /></label>
+      <label class="row">Swarm <input id="swarm" type="range" min="10" max="60" step="5" value="30" /></label>
+      <label class="row">Trails <input id="trails" type="checkbox" checked /></label>
+      <button id="start">Light the lantern</button>
+      <p id="best"></p>
+      <ol id="top"></ol>
+    </main>
+    <script type="module" src="game/main.js"></script>
+  </body>
+</html>

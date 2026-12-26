@@ -1,0 +1,214 @@
+# Testing
+
+Three tools, each of which can be used without the others:
+
+1. **The stand** plays a packed game in your browser, without Spawn.
+2. **`spawn-bridge try`** plays a scenario in the browser and through the bridge, and compares the pictures.
+3. **The browser driver** opens the Chrome, Edge or Chromium on your computer and plays any page.
+
+They need no account, no connection and no packages.
+
+## The stand
+
+```sh
+npx spawn-bridge stand
+```
+
+It packs the game into `.spawn-bridge/stand` and serves it together with a small stand-in for Spawn's engine.
+
+| Address | |
+| --- | --- |
+| `/` | Plays as Ada in the room "main" |
+| `/?player=Ben` | Plays as Ben. Open as many tabs as you like |
+| `/?room=other` | Another room |
+
+Only your own computer can reach it. After a change, start it again: it packs only once.
+
+### What it can and cannot tell you
+
+| | In the stand | On Spawn |
+| --- | --- | --- |
+| Your scripts, the DOM, CSS, input | the same code | the same code |
+| Boxes | elements of the browser with the same styles | Spawn's own. Lines may break elsewhere by a pixel |
+| 2D canvases | yes | yes |
+| Whole boxes that fade over a canvas | faded by the browser | faded by a shader |
+| Shaders, WebGPU | **no** | yes |
+| Other players | tabs of the same browser, at once | over the network, after about 90 ms |
+| Leaderboards | in memory, gone when the stand stops | kept |
+| `localStorage` | kept by your browser, by the name of the player | kept by Spawn |
+| Who may change what | everybody everything | strict |
+| Spawn's own page around the game | no | yes |
+
+So the stand is where you find nearly all mistakes, and a private preview on Spawn is where you make sure. Look at every
+new version of your game there before you publish it.
+
+## Scenarios
+
+A scenario plays your game. It is a module with one object:
+
+```js
+export default {
+  query: "?calm",
+
+  async run({ page, shot, size, place }) {
+    await page.find("Light the lantern");
+    await shot("menu");
+    await page.press("Light the lantern");
+    await page.find("Caught");
+    await shot("round");
+  },
+};
+```
+
+```sh
+npx spawn-bridge try scenario.js
+```
+
+```text
+playing on desktop
+playing on phone
+same     desktop, menu: 0.11 %
+same     desktop, round: 0.00 %
+same     phone, menu: 0.31 %
+same     phone, round: 0.00 %
+pictures are in …/.spawn-bridge/pictures
+```
+
+For each display there is one picture with every shot three times: the browser, the bridge, and what differs in red.
+
+![A menu and a round in the browser, through the bridge, and the difference between the two](comparison.png)
+
+| Field | Default | |
+| --- | --- | --- |
+| `run({ page, pages, shot, size, place })` | | Plays. `size` is the name of the display, `place` is `"browser"` or `"bridge"` |
+| `query` | that of the settings | The end of the address in both places |
+| `sizes` | desktop 1280 × 720, phone 390 × 844 | `{ name: { width, height, scale, touch } }` |
+| `tolerance` | `0.02` | The share of pixels that may differ |
+| `language` | `"en-US"` | What the browser asks for |
+| `players` | `1` | How many people play, at most 8 |
+
+`shot(name, page)` takes a picture, of the first player if you do not say. Errors on the page, and whatever it writes
+with `console.error`, count as trouble.
+
+### A game that never looks the same twice
+
+Pictures can only be compared if both show the same moment. Give your game a word in its address that makes it hold
+still, as the [example](../examples/fireflies/game/main.js) does with `?calm`: no chance, no running clock. It takes a
+few lines and pays off in every test you will ever write.
+
+### Several players
+
+```js
+export default {
+  players: 2,
+  async run({ pages: [ada, ben], shot, place }) {
+    if (place === "browser") return; // there is nobody else in a plain browser
+    await ada.press("Light the lantern");
+    await ben.find("Ada");
+    await shot("ben sees ada", ben);
+  },
+};
+```
+
+### In automated checks
+
+`try` ends with the exit code 1 if anything is wrong. [This project's own workflow](../.github/workflows/checks.yml)
+runs the example on every change. Machines without a graphics card are fine, because nothing here needs one.
+
+Compare the browser with the bridge **on the same machine**, as `try` does. Pictures that were taken on another computer
+differ in every letter.
+
+## The browser driver
+
+For tests of your own, with Node's test runner or any other:
+
+```js
+import { Browser } from "spawn-bridge/testing";
+
+const browser = await Browser.open();
+try {
+  const page = await browser.page({ width: 390, height: 844, scale: 2, touch: true });
+  await page.goto("http://localhost:4173/");
+  await page.press("Start");
+  await page.key("KeyW", 500);
+  await page.screenshot("after-start.png");
+  if (page.errors.length > 0) throw new Error(page.errors.join("\n"));
+} finally {
+  await browser.close();
+}
+```
+
+It takes the first of Edge, Chrome and Chromium that it finds. `BROWSER_PATH` names another one. Every browser begins
+with an empty profile, which is deleted in the end, so it never touches your own.
+
+### `Browser`
+
+| | |
+| --- | --- |
+| `Browser.open({ isShown, language, flags })` | Starts one. `isShown` opens a window, `flags` go to its command line |
+| `browser.page({ width, height, scale, touch })` | Opens a page |
+| `browser.close()` | Ends it |
+
+### `Page`
+
+| | |
+| --- | --- |
+| `goto(address)` | Goes there, and waits until it is loaded |
+| `find(words, patience)` | Waits for an element that says this, and returns its middle `[x, y]`. `"css=…"` takes a selector |
+| `says(words)` | Whether the page says this right now |
+| `press(place, duration)` | Presses words, a selector or `[x, y]`: with a finger if the page has `touch`, else with the mouse |
+| `drag(from, to, duration)` | Drags |
+| `point(place)` | Moves the mouse |
+| `wheel(place, deltaY)` | Turns the wheel |
+| `key(code, duration)` | Holds a key, by its `code` |
+| `type(text)` | Writes into what has the focus |
+| `wait(milliseconds)` | Waits |
+| `until(script, patience)` | Waits until a script on the page returns something true |
+| `evaluate(script, { frame })` | Runs a script on the page, or in a frame from another address |
+| `resize({ width, height, scale })` | Changes the display |
+| `screenshot(file)` | Returns a PNG, and writes it if you name a file |
+| `errors`, `messages` | What went wrong, and what else was written to the console |
+| `frames` | Addresses of frames that come from elsewhere |
+| `close()` | Closes it |
+
+`find` works on ordinary pages and in the stand. On Spawn itself there are no elements to find, so give places as
+`[x, y]` there.
+
+### Looking into a packed game
+
+In the stand, the game's own `document` can be reached through the bridge:
+
+```js
+const score = await page.evaluate(`
+  import("/bridge/page/browser/window.js").then(({ window }) => window.document.querySelector("#score").textContent)
+`);
+```
+
+### Pictures
+
+| | |
+| --- | --- |
+| `compare(page, before, after, { noise })` | Returns the `share` of pixels that differ, and a `picture` with them in red |
+| `sheet(page, pictures, { across, width })` | Lays `{ png, label }` out in rows, as one PNG |
+
+Both use a `page` to paint on. Any page will do.
+
+### Servers
+
+| | |
+| --- | --- |
+| `serveFolder(folder, port)` | Serves files |
+| `serveStand(folder, port)` | Serves a packed game in the stand |
+
+Both return `{ address, close() }`. The port 0 takes a free one, so several tests can run at the same time.
+
+## Rendering, and tests that need a graphics card
+
+Some advice from games that draw with WebGPU:
+
+- Test on your own computer first. Machines for automated checks usually have no graphics card, and a software renderer
+  gives other pictures and takes minutes.
+- `Browser.open({ flags: ["--enable-unsafe-webgpu", "--ignore-gpu-blocklist"] })` helps where WebGPU is not on.
+- Wait for something the game says, not for a number of seconds. Shaders take as long as they take.
+- Keep tests of rules apart from tests of pictures. The first run anywhere, in a second.
+- Do not play public rooms with a script. Use a private preview, which nobody else sees.

@@ -1,0 +1,110 @@
+# The packer
+
+What happens to your code on its way to Spawn. As little as possible: scripts are not minified, bundled or reordered,
+and lines keep their order, so an error on Spawn can be found in your source.
+
+## The page
+
+Out of the HTML the packer takes
+
+- the `<body>`, without scripts and comments
+- the attributes of `<html>` and `<body>`
+- every style sheet, in order. `@import` is resolved, and `media` attributes become `@media`
+- every script, in order. Scripts written into the page become files of their own
+
+Pictures in CSS are written into the style sheet, because Spawn's boxes load nothing by themselves. Fonts are
+loaded when the page opens.
+
+`async`, `defer` and `type="module"` make no difference: all scripts run as modules, one after the other. **A plain
+script therefore does not make global variables.** If one of your scripts relies on what another one has declared with
+`var`, bundle them, or put it on `window`.
+
+An address on another server stops the packer. Put a copy of the file beside your page.
+
+## Names of the browser
+
+There is no `document` on Spawn, so each script gets one:
+
+```js
+import { document, window } from "../bridge/page/names.js";
+```
+
+The packer reads the script to find out which names it uses. It knows strings, comments, templates and regular
+expressions, and leaves alone what the script declares for itself.
+
+One thing can go wrong: if a function has a parameter called `location`, and the script uses the browser's `location`
+nowhere, the import is there but unused. That is harmless.
+
+## Other changes
+
+| In your script | On Spawn | Why |
+| --- | --- | --- |
+| `Math.random` | `chance` from the bridge | Spawn's own gives the same numbers on every device |
+| `import.meta.url` | the address of the script below `https://game.invalid/` | There is no `import.meta`. `fetch` knows the address. Nothing is ever loaded from there |
+| `typeof WebAssembly.instantiateStreaming === "function"` | `false` | It needs a real answer of the browser |
+| `webkitAudioContext` | `AudioContext` | |
+
+`import.meta` for anything else, such as `import.meta.env`, stops the packer. Build tools replace it.
+
+## Imports
+
+`import "./other.js"` and `import("./other.js")` are followed. Both need a relative path with its ending.
+
+A bare name such as `import "three"` stops the packer: there is no `node_modules` on Spawn. Bundle first:
+
+```sh
+npx esbuild src/main.js --bundle --format=esm --outfile=dist/main.js
+```
+
+An `import()` whose address is put together while the game runs cannot be found. Import such a file somewhere by its
+name.
+
+## Scripts that wait
+
+In a browser, a module may wait before it goes on:
+
+```js
+const level = await loadLevel();
+start(level);
+```
+
+Spawn compiles modules in its own way, and there the second line would not wait for the first. So the packer puts such
+a script into a function:
+
+```js
+export const ready = (async () => {
+  const level = await loadLevel();
+  start(level);
+})();
+```
+
+and `boot.js` waits for `ready`. Imports stay outside.
+
+This works for scripts of the page. A script that waits **and exports something** stops the packer, because others would
+read its exports too early. Put what waits into a function, and call it from the script of the page:
+
+```js
+// before
+export const level = await loadLevel();
+
+// after
+export let level;
+export async function prepare() {
+  level = await loadLevel();
+}
+```
+
+## Files
+
+See [Files](files.md) for where they end up. Pieces are named after what is in them, so the same file always has the
+same name, and a changed one another.
+
+## What is removed
+
+`bridge/written.txt` lists every file that the packer has written. The next run removes those that it does not write any
+more, and no others. It never touches anything outside of the folder.
+
+## The same every time
+
+The same game gives the same files, byte by byte, on every system. So the clone's history shows what has really changed,
+and `version.js` only differs when something does.

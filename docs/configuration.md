@@ -1,0 +1,159 @@
+# Configuration
+
+`spawn-bridge.config.js` lies beside your game and exports one object. Paths are seen from its folder, unless it says
+otherwise below.
+
+```js
+export default {
+  name: "Fireflies",
+  description: "Catch fireflies with friends before the lantern goes out",
+  page: "dist/index.html",
+  out: "../fireflies-on-spawn",
+  assets: ["levels", "sounds"],
+  store: "store",
+  players: 8,
+  boards: { caught: { name: "Fireflies caught" } },
+};
+```
+
+It is a module, so it may compute things. A name that is no setting is an error, so that typos do not go unnoticed.
+
+## Settings
+
+| Setting | Default | |
+| --- | --- | --- |
+| [`page`](#page) | `"index.html"` | The page of the game |
+| [`out`](#out) | | The clone of your Spawn game |
+| [`name`, `description`](#name-and-description) | `"My game"`, `""` | What the game is called on Spawn |
+| [`assets`](#assets) | `[]` | Files that the game loads while it runs |
+| [`store`](#store) | `"folder"` | Where those files are kept |
+| [`players`](#players) | `8` | How many people fit into a room |
+| [`boards`](#boards) | `{}` | Leaderboards |
+| [`query`](#query) | `""` | The end of the page's address |
+| [`styles`](#styles) | `[]` | More CSS, only for Spawn |
+| [`overrides`](#overrides) | | Files that replace those of the bridge |
+| [`options`](#options) | | A module with things for the bridge |
+
+### page
+
+The HTML file. Its folder is the root of your game: all addresses are seen from there, and nothing outside of it can be
+loaded.
+
+### out
+
+The folder that is filled. Only `pack` uses it: `stand` and `try` pack into `.spawn-bridge/stand`. `--out` on the
+command line wins.
+
+### name and description
+
+Written into `world.config.yaml` if there is none. From then on that file is yours: a change here does nothing.
+
+### assets
+
+A list of files and folders beside the page. Folders are taken with everything below them.
+
+You need this for whatever only your scripts know of. These are found by themselves:
+
+- scripts, and everything they `import`, also with `import("./later.js")`
+- style sheets, what they `@import`, and fonts and pictures they name
+- the `src` of images in the HTML
+- files that a script names with `new URL("file.wasm", import.meta.url)`
+
+### store
+
+- `"folder"` keeps files in the folder of the game, as scripts with letters in them. Needs no upload. Good for a few
+  megabytes.
+- `"store"` uploads them with `spawn upload`. The command has to be installed and signed in. Each file is only uploaded
+  once.
+
+See [Files](files.md).
+
+### players
+
+How many people fit into one room, as a whole number. When a room is full, Spawn opens another.
+
+### boards
+
+Leaderboards by the names that your scripts use for them:
+
+```js
+boards: {
+  caught: { name: "Fireflies caught" },
+  time: { name: "Fastest round", direction: "asc" },
+}
+```
+
+`name` is what players read. `direction` is what Spawn's own leaderboard goes by: `"desc"` if more is better, `"asc"` if
+less is. The table that `window.host.boards.top()` reads always puts the highest first, so for now a board with `"asc"`
+is only right on Spawn's own page. See [Multiplayer](multiplayer.md#leaderboards).
+
+### query
+
+What the game finds in `location.search`, for games that know words such as `?quality=low`.
+
+### styles
+
+CSS files that come after those of the page, for the few things that should look different on Spawn. Names are seen from
+the folder of the page.
+
+### overrides
+
+A folder that is laid over the finished game. A file in it takes the place of the one with the same name:
+
+```text
+spawn/
+  options.js                  a new file
+  bridge/page/picture.js      in place of the bridge's own
+```
+
+This is how a game brings its own renderer, and how you can fix something without waiting for a new version of the
+bridge.
+
+### options
+
+The name of a module in the overrides, whose default export goes to the bridge:
+
+```js
+// spawn/options.js
+export default {
+  /** What players read when the game has crashed. */
+  farewell: "Sorry, that was a bug. Reload the page to go on.",
+};
+```
+
+| Option | |
+| --- | --- |
+| `farewell` | The text after a crash |
+| `card` | The graphics card for WebGPU: see [WebGPU](webgpu.md) |
+| `decode(picture, …)` | Takes the place of `createImageBitmap` |
+| `isBusy()` | Says that the engine is not ready yet for what the game has drawn. The page stands still until it is |
+
+## Commands
+
+```text
+spawn-bridge init                 write spawn-bridge.config.js for the game in this folder
+spawn-bridge pack                 pack the game into the clone of your Spawn game
+spawn-bridge stand                pack it, and play it here without Spawn
+spawn-bridge try <scenario.js>    pack it, play a scenario in the browser and through the bridge, and compare
+spawn-bridge help                 show this
+```
+
+| Option | Default | |
+| --- | --- | --- |
+| `--game <folder>` | this folder | Where the game and its settings are |
+| `--out <folder>` | | Pack into this folder, whatever the settings say |
+| `--port <number>` | `4173` | Where the stand is to be found |
+| `--into <folder>` | `.spawn-bridge/pictures` | Where the pictures of a scenario go |
+| `--show` | | Let a scenario be watched |
+
+`try` ends with the exit code 1 when a picture differs too much or something went wrong, so it can be a step in your
+automated checks.
+
+### From a script of your own
+
+```js
+import { pack } from "spawn-bridge/packer";
+```
+
+`pack(settings, say)` takes finished settings, with absolute paths. The command line in
+[`bin/spawn-bridge.js`](../bin/spawn-bridge.js) shows how to read them from a file.

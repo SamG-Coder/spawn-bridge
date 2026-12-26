@@ -1,0 +1,82 @@
+// Packs a game that was made for the browser, so that it runs on Spawn.
+
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { listingModule, pack as packFiles, upload, written } from "./archives.js";
+import { filesIn, Folder } from "./folder.js";
+import { gather } from "./modules.js";
+import { readPage } from "./page.js";
+import { readStyles } from "./styles.js";
+import * as world from "./world.js";
+
+const BRIDGE = fileURLToPath(new URL("../bridge", import.meta.url));
+const LICENCE = fileURLToPath(new URL("../LICENSE", import.meta.url));
+
+/** So many bytes in the folder of a game are a reason to think about the store. */
+const HEAVY = 4 * 2 ** 20;
+
+/**
+ * Packs the game that `settings` describes (see `settings.js`) into the folder `settings.out`. `say(words)` hears what
+ * is worth knowing on the way. Returns what has been packed, in numbers.
+ */
+export async function pack(settings, say = () => {}) {
+  if (!settings.out) throw new Error('say in "out" where the clone of your Spawn game is');
+  const root = path.dirname(settings.page);
+  const load = (name) => loadFrom(root, name);
+  const page = readPage(path.basename(settings.page), load);
+  const { scripts, files } = gather(page.entries, (name) => page.inline.get(name) ?? load(name).toString("utf8"));
+  const styles = [page.styles, ...settings.styles.map((name) => readStyles(name, load, page.files))].join("\n");
+  const assets = new Set([...page.files, ...files, ...settings.assets.flatMap((name) => expand(root, name))]);
+  const { listing, archives } = packFiles([...assets].sort().map((name) => [name, load(name)]), settings.store);
+
+  const out = new Folder(settings.out);
+  for (const name of filesIn(BRIDGE)) out.write(`bridge/${name}`, read(path.join(BRIDGE, name)));
+  // Whoever passes the bridge on has to pass on its licence.
+  out.write("bridge/LICENSE.txt", read(LICENCE));
+  for (const [name, text] of scripts) out.write(`game/${name}`, text);
+  out.write("bridge/content.js", world.contentScript({ ...page, styles, query: settings.query }));
+  out.write("bridge/files/listing.js", listingModule(listing));
+  if (settings.store === "folder") for (const [address, archive] of archives) out.write(address, written(archive));
+  writeWorld(out, page, settings);
+  if (settings.overrides) {
+    for (const name of filesIn(settings.overrides)) out.write(name, read(path.join(settings.overrides, name)));
+  }
+  out.write("bridge/version.js", world.versionScript(out.version()));
+  out.finish();
+
+  const bytes = [...archives.values()].reduce((sum, { length }) => sum + length, 0);
+  if (settings.store === "store") {
+    await upload(archives, settings.out, path.join(settings.folder, ".spawn-bridge", "stored.txt"), say);
+  } else if (bytes > HEAVY) {
+    const size = (bytes / 2 ** 20).toFixed(1);
+    say(`the files take ${size} MiB in the game's folder. With store: "store" they load faster`);
+  }
+  return { scripts: scripts.size, files: assets.size, bytes };
+}
+
+function writeWorld(out, page, settings) {
+  const hasBoards = Object.keys(settings.boards).length > 0;
+  out.write("boot.js", world.bootScript({ ...settings, entries: page.entries }));
+  out.write("world.yml", world.worldFile(hasBoards));
+  out.write("you.yml", world.playerFile(hasBoards));
+  if (hasBoards) out.write("database.sql", world.DATABASE);
+  out.offer("world.config.yaml", world.configFile(settings));
+}
+
+/** Text files get the same line ends on every system, so that they always have the same fingerprint. */
+const read = (file) => fs.readFileSync(file, "utf8").replace(/\r\n/g, "\n");
+
+function loadFrom(root, name) {
+  const file = path.join(root, name);
+  if (!fs.existsSync(file)) throw new Error(`${file} is missing`);
+  return fs.readFileSync(file);
+}
+
+/** A file, or every file in a folder and below. */
+function expand(root, name) {
+  const place = path.join(root, name);
+  if (!fs.existsSync(place)) throw new Error(`"assets" names ${name}, but ${place} is missing`);
+  if (fs.statSync(place).isFile()) return [name];
+  return filesIn(place).map((file) => path.posix.join(name, file));
+}

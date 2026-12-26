@@ -1,0 +1,36 @@
+name: Checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: Style and unit tests, run: npm run check && npm test }
+          - { name: Browser tests, run: npm run test:browser }
+          - name: Example, compared
+            run: node bin/spawn-bridge.js try examples/fireflies/scenario.js --game examples/fireflies
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: ${{ matrix.run }}
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pictures
+          path: examples/fireflies/.spawn-bridge/pictures
+          include-hidden-files: true
+          if-no-files-found: ignore

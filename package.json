@@ -1,0 +1,26 @@
+{
+  "name": "spawn-bridge",
+  "version": "0.1.0",
+  "description": "Runs web games on Spawn without rewriting them, and tests them without Spawn. Unofficial.",
+  "license": "MIT",
+  "author": "SamG-Coder",
+  "type": "module",
+  "repository": { "type": "git", "url": "git+https://github.com/SamG-Coder/spawn-bridge.git" },
+  "homepage": "https://github.com/SamG-Coder/spawn-bridge#readme",
+  "bugs": "https://github.com/SamG-Coder/spawn-bridge/issues",
+  "keywords": ["spawn", "game", "bridge", "dom", "webgpu", "wasm", "testing"],
+  "engines": { "node": ">=22.13" },
+  "bin": { "spawn-bridge": "bin/spawn-bridge.js" },
+  "exports": {
+    "./testing": "./testing/index.js",
+    "./packer": "./packer/pack.js",
+    "./package.json": "./package.json"
+  },
+  "files": ["bin", "bridge", "packer", "testing", "docs", "CHANGELOG.md"],
+  "scripts": {
+    "check": "node test/style.js",
+    "test": "node --test \"test/unit/*.test.js\"",
+    "test:browser": "node --test \"test/browser/*.test.js\"",
+    "example": "node bin/spawn-bridge.js stand --game examples/fireflies"
+  }
+}

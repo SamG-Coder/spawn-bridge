@@ -1,0 +1,3 @@
+/* Very little on a page, whose ground covers the display all the same. */
+body { background: linear-gradient(90deg, #2a5a3a, #1a2a5a); }
+body.dusk { background: #402040; }

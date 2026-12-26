@@ -1,0 +1,69 @@
+// Reads and checks what a game says about itself in `spawn-bridge.config.js`.
+
+import fs from "node:fs";
+import path from "node:path";
+import { pathToFileURL } from "node:url";
+
+export const SETTINGS_FILE = "spawn-bridge.config.js";
+
+const isText = (value) => typeof value === "string";
+const isTexts = (value) => Array.isArray(value) && value.every(isText);
+
+/** Every setting: what it is without being said, what it has to be, and how to say so. */
+const SETTINGS = {
+  page: { otherwise: "index.html", check: isText, wants: "the name of an HTML file" },
+  out: { otherwise: undefined, check: isText, wants: "the folder of a clone of your Spawn game" },
+  name: { otherwise: "My game", check: isText, wants: "a text" },
+  description: { otherwise: "", check: isText, wants: "a text" },
+  assets: { otherwise: [], check: isTexts, wants: "a list of files and folders beside the page" },
+  store: {
+    otherwise: "folder",
+    check: (value) => ["folder", "store"].includes(value),
+    wants: '"folder" or "store"',
+  },
+  styles: { otherwise: [], check: isTexts, wants: "a list of CSS files beside the page" },
+  overrides: { otherwise: null, check: isText, wants: "a folder" },
+  options: { otherwise: null, check: isText, wants: "the name of a module in the overrides" },
+  query: { otherwise: "", check: (value) => /^(\?.*)?$/.test(value), wants: 'a text such as "?debug"' },
+  players: {
+    otherwise: 8,
+    check: (value) => Number.isInteger(value) && value > 0,
+    wants: "how many people fit into one room",
+  },
+  boards: {
+    otherwise: {},
+    check: (value) => typeof value === "object" && value !== null && !Array.isArray(value),
+    wants: "an object such as { wins: { name: \"Wins\" } }",
+  },
+};
+
+/** Fills in what is missing. Throws when something cannot be meant that way. */
+export function complete(said, folder) {
+  for (const name of Object.keys(said)) {
+    if (name in SETTINGS) continue;
+    throw new Error(`there is no setting "${name}". There are ${Object.keys(SETTINGS).join(", ")}`);
+  }
+  const settings = {};
+  for (const [name, { otherwise, check, wants }] of Object.entries(SETTINGS)) {
+    const value = said[name] ?? otherwise;
+    if (value !== null && value !== otherwise && !check(value)) throw new Error(`"${name}" has to be ${wants}`);
+    settings[name] = value;
+  }
+  const at = (name) => path.resolve(folder, name);
+  return {
+    ...settings,
+    folder: path.resolve(folder),
+    page: at(settings.page),
+    out: settings.out && at(settings.out),
+    overrides: settings.overrides && at(settings.overrides),
+  };
+}
+
+/** Reads the settings of the game in a folder. */
+export async function readSettings(folder) {
+  const file = path.resolve(folder, SETTINGS_FILE);
+  if (!fs.existsSync(file)) throw new Error(`${file} is not there. \`spawn-bridge init\` writes one`);
+  const { default: said } = await import(pathToFileURL(file).href);
+  if (typeof said !== "object" || said === null) throw new Error(`${file} has to \`export default { … }\``);
+  return complete(said, folder);
+}

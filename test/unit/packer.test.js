@@ -1,0 +1,161 @@
+// How a game is taken apart and put into the folder of a Spawn game.
+
+import assert from "node:assert/strict";
+import { randomBytes } from "node:crypto";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { test } from "node:test";
+import { listingModule, pack as packFiles } from "../../packer/archives.js";
+import { filesIn, Folder } from "../../packer/folder.js";
+import { pack } from "../../packer/pack.js";
+import { readPage } from "../../packer/page.js";
+import { LEAST, MOST, pieces } from "../../packer/pieces.js";
+import { complete } from "../../packer/settings.js";
+import { zip } from "../../packer/zip.js";
+import "./engine.js";
+
+const { unpack } = await import("../../bridge/files/store.js");
+
+/** An empty folder, with some files in it. */
+function folderWith(t, files = {}) {
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), "spawn-bridge-unit-"));
+  t.after(() => fs.rmSync(folder, { recursive: true, force: true }));
+  for (const [name, text] of Object.entries(files)) {
+    fs.mkdirSync(path.dirname(path.join(folder, name)), { recursive: true });
+    fs.writeFileSync(path.join(folder, name), text);
+  }
+  return folder;
+}
+
+const read = (folder, name) => fs.readFileSync(path.join(folder, name), "utf8");
+const loader = (files) => (name) => Buffer.from(files[name] ?? assert.fail(`${name} was asked for`));
+
+test("pieces are put together to the same file, and stay the same around a change", () => {
+  const file = randomBytes(9 * LEAST);
+  const before = pieces(file);
+  assert.deepEqual(Buffer.concat(before), file);
+  assert.ok(before.every(({ length }) => length <= MOST));
+  const changed = Buffer.concat([randomBytes(100), file]);
+  const known = new Set(before.map((piece) => piece.toString("latin1")));
+  assert.ok(pieces(changed).filter((piece) => known.has(piece.toString("latin1"))).length >= before.length - 2);
+  assert.deepEqual(pieces(Buffer.alloc(0)), []);
+});
+
+test("the bridge unpacks what the packer has packed", async () => {
+  const bytes = Buffer.from("A lantern, and another lantern. ".repeat(50));
+  const archive = zip(bytes);
+  assert.ok(archive.length < bytes.length);
+  assert.deepEqual(Buffer.from(await unpack(new Uint8Array(archive))), bytes);
+  assert.deepEqual(zip(bytes), archive);
+});
+
+test("a file knows its pieces, and how to load them", () => {
+  const { listing, archives } = packFiles([["a.bin", Buffer.from("abc")]], "folder");
+  const [[address, , size]] = listing["a.bin"];
+  assert.match(address, /^files\/[\da-f]{16}\.js$/);
+  assert.equal(size, 3);
+  assert.ok(archives.has(address));
+  assert.ok(listingModule(listing).includes(`() => import("../../${address}")`));
+  const [[stored]] = packFiles([["a.bin", Buffer.from("abc")]], "store").listing["a.bin"];
+  assert.match(stored, /^cdn\/value\.[\da-f]{64}\.zip$/);
+});
+
+test("a page is taken apart", () => {
+  const page = readPage(
+    "index.html",
+    loader({
+      "index.html": `<!doctype html><html lang="en"><head>
+        <link rel="stylesheet" href="css/main.css"><style media="print">p { color: red }</style>
+        <script type="module" src="./src/main.js"></script></head>
+        <body class="dark" data-a='b'><!-- gone --><p>Hello</p><img src="a.png"><script>go()</script></body></html>`,
+      "css/main.css": '@import "more.css" (width > 10px); body { background: url(../a.gif) }',
+      "css/more.css": "@font-face { font-family: X; src: url('x.woff2?v=1') }",
+      "a.gif": "GIF",
+    }),
+  );
+  assert.equal(page.body, '<p>Hello</p><img src="a.png">');
+  assert.deepEqual(page.outermost, { html: { lang: "en" }, body: { class: "dark", "data-a": "b" } });
+  assert.deepEqual(page.entries, ["src/main.js", "inline-1.js"]);
+  assert.equal(page.inline.get("inline-1.js"), "go()");
+  assert.deepEqual([...page.files].sort(), ["a.png", "css/x.woff2"]);
+  assert.match(page.styles, /@media \(width > 10px\) \{\n@font-face/);
+  assert.match(page.styles, /url\("data:image\/gif;base64,R0lG"\)/);
+  assert.match(page.styles, /@media print/);
+});
+
+test("nothing is loaded from elsewhere", () => {
+  const page = '<script src="https://example.com/a.js"></script>';
+  assert.throws(() => readPage("index.html", loader({ "index.html": page })), /nothing from elsewhere/);
+});
+
+test("settings are checked", () => {
+  assert.throws(() => complete({ nmae: "x" }, "."), /no setting "nmae"/);
+  assert.throws(() => complete({ players: 0 }, "."), /"players" has to be/);
+  assert.throws(() => complete({ store: "cloud" }, "."), /"store" has to be/);
+  assert.equal(complete({}, "/games/a").page, path.resolve("/games/a/index.html"));
+});
+
+test("a folder is swept of its own old files, and of nothing else", (t) => {
+  const root = folderWith(t, { "mine.js": "mine" });
+  const first = new Folder(root);
+  first.write("a.js", "a");
+  first.write("b.js", "b");
+  first.finish();
+  // Nobody can make the packer remove something outside of its folder.
+  fs.appendFileSync(path.join(root, "bridge/written.txt"), "../outside.js\nmine.js/../../outside.js\n");
+  const outside = path.join(path.dirname(root), "outside.js");
+  fs.writeFileSync(outside, "");
+  t.after(() => fs.rmSync(outside, { force: true }));
+  const second = new Folder(root);
+  second.write("a.js", "a");
+  second.finish();
+  assert.deepEqual(filesIn(root), ["a.js", "bridge/written.txt", "mine.js"]);
+  assert.ok(fs.existsSync(outside));
+});
+
+const GAME = {
+  "index.html": '<body><p id="a">Hi</p><script type="module" src="main.js"></script></body>',
+  "main.js": 'import { b } from "./b.js";\ndocument.title = b;\n',
+  "b.js": 'export const b = "b";\n',
+  "data/level.json": "{}",
+};
+
+test("a whole game is packed, the same way every time", async (t) => {
+  const [game, out] = [folderWith(t, GAME), folderWith(t)];
+  const settings = complete({ name: "A: game", out, assets: ["data"], players: 4 }, game);
+  assert.deepEqual((({ scripts, files }) => [scripts, files])(await pack(settings)), [2, 1]);
+  assert.match(read(out, "boot.js"), /^room\.maxPlayers = 4;$/m);
+  assert.match(read(out, "boot.js"), /await \(await import\("\.\/game\/main\.js"\)\)\.ready;/);
+  assert.match(read(out, "world.config.yaml"), /^name: "A: game"$/m);
+  assert.match(read(out, "bridge/files/listing.js"), /"data\/level\.json"/);
+  assert.match(read(out, "bridge/LICENSE.txt"), /^MIT License$/m);
+  const version = read(out, "bridge/version.js");
+  await pack(settings);
+  assert.equal(read(out, "bridge/version.js"), version);
+  fs.writeFileSync(path.join(game, "b.js"), 'export const b = "c";\n');
+  await pack(settings);
+  assert.notEqual(read(out, "bridge/version.js"), version);
+});
+
+test("leaderboards bring their table and their rule", async (t) => {
+  const [game, out] = [folderWith(t, GAME), folderWith(t)];
+  await pack(complete({ out, boards: { wins: { name: "Wins" } } }, game));
+  assert.match(read(out, "world.yml"), /^tools: \[boot, bridge\/things\/ranks\]$/m);
+  assert.match(read(out, "world.config.yaml"), /^ {2}wins: \{ name: "Wins", direction: desc \}$/m);
+  assert.match(read(out, "database.sql"), /CREATE TABLE results/);
+});
+
+test("overrides win over the bridge", async (t) => {
+  const [game, out] = [folderWith(t, { ...GAME, "over/bridge/page/picture.js": "// ours\n" }), folderWith(t)];
+  await pack(complete({ out, overrides: "over" }, game));
+  assert.equal(read(out, "bridge/page/picture.js"), "// ours\n");
+});
+
+test("what cannot run says why", async (t) => {
+  const out = folderWith(t);
+  const packWith = (files) => pack(complete({ out }, folderWith(t, { ...GAME, ...files })));
+  await assert.rejects(packWith({ "main.js": 'import * as three from "three";' }), /Bundle the game first/);
+  await assert.rejects(packWith({ "main.js": 'import "../secret.js";' }), /outside the page's folder/);
+  await assert.rejects(packWith({ "main.js": 'import "./missing.js";' }), /missing\.js is missing/);
+});

@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Gallery</title>
+    <link rel="stylesheet" href="gallery.css" />
+    <style>
+      .written { color: rgb(200 90 40); }
+    </style>
+  </head>
+  <body class="page">
+    <section id="text">
+      <h2>Text &amp; words</h2>
+      <p>Plain, <b>bold</b>, <i>italic</i>, <u>underlined</u>, <small>small</small> and <code>code</code>.</p>
+      <p class="caps">Capital letters</p>
+      <p class="cut">A line that is much too long for the box it is in, so it ends early</p>
+      <p class="written" style="font: italic 700 18px/1.5 Arial, sans-serif">Written in place</p>
+      <ul>
+        <li>One</li>
+        <li>Two</li>
+        <li class="last">Three</li>
+      </ul>
+    </section>
+    <section id="boxes">
+      <h2>Boxes</h2>
+      <div class="grid">
+        <div>1</div>
+        <div class="wide">2</div>
+        <div>3</div>
+        <div>4</div>
+        <div class="round">5</div>
+      </div>
+      <div class="flex"><span>left</span><span class="grow">middle</span><span>right</span></div>
+      <div class="gradient">Gradient</div>
+      <div class="shadow">Shadow</div>
+      <div class="turned">Turned</div>
+      <div class="badge">Badge</div>
+      <table>
+        <tr><th>Name</th><th>Points</th></tr>
+        <tr><td>Ada</td><td>12</td></tr>
+      </table>
+    </section>
+    <section id="controls">
+      <h2>Controls</h2>
+      <label>Volume <input id="volume" type="range" min="0" max="100" value="25" /></label>
+      <output id="shown">25</output>
+      <p><label><input id="tick" type="checkbox" /> Ticked <b id="ticked">no</b></label></p>
+      <p><input id="field" value="Hello" maxlength="10" /> <b id="echo">Hello</b></p>
+      <button id="count">Pressed 0</button>
+      <button id="off" disabled>Off</button>
+      <div id="list">
+        <p>First</p>
+        <p>Second</p>
+        <p>Third</p>
+        <p>Fourth</p>
+        <p>Fifth</p>
+        <p>Last</p>
+      </div>
+      <p>Kept <b id="kept">nothing</b> Key <b id="key">none</b> Over <b id="over">no</b></p>
+      <svg width="60" height="40" viewBox="0 0 60 40">
+        <rect x="4" y="4" width="52" height="32" rx="6" fill="#24506e" />
+        <circle cx="30" cy="20" r="10" fill="#f2c14e" />
+        <path d="M10 34 L50 34" stroke="#ffffff" stroke-width="3" />
+      </svg>
+    </section>
+    <script type="module" src="gallery.js"></script>
+  </body>
+</html>
