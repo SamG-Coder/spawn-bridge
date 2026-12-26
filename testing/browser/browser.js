@@ -19,6 +19,8 @@ const ALWAYS = [
   ...["--disable-backgrounding-occluded-windows", "--autoplay-policy=no-user-gesture-required"],
   // So that pictures have the same colours and the same size on every computer.
   ...["--force-color-profile=srgb", "--hide-scrollbars", "--force-device-scale-factor=1"],
+  // Computers without a graphics card, such as those of GitHub, then draw WebGL with the processor.
+  "--enable-unsafe-swiftshader",
 ];
 
 export class Browser {

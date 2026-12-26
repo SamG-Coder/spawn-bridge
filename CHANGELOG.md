@@ -10,6 +10,7 @@ version may break things, and says so here.
 - **A tutorial**: [a Three.js game in ten stages](docs/tutorial.md), and the game itself, `examples/clothyard`.
 - **Import maps**: `import "three"` works if the page says which file is behind the name.
 - The packer says which lines a `world.config.yaml` that was there already needs for the leaderboards.
+- The browser driver draws WebGL on computers without a graphics card, too.
 - Fixed: with `store: "folder"`, files of several megabytes never finished loading on Spawn.
 - Fixed: a script that used `innerWidth`, `innerHeight` or `devicePixelRatio` without `window.` stopped on Spawn.
 - Fixed: nothing on the page could be clicked when the body had `overflow: hidden` and everything in it was fixed or
