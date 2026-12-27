@@ -45,6 +45,9 @@ you use it (`if ("ResizeObserver" in window)`), or [add it](../CONTRIBUTING.md#a
 **"The game has stopped"** WebAssembly has crashed. After that nothing in its memory can be trusted, so the bridge ends
 the game. The console says where.
 
+**On an iPhone or iPad the page loads, disappears and loads again.** It takes too much memory. See
+[the notes on Spawn](spawn-notes.md).
+
 ## It looks wrong
 
 **Something is not styled at all.** Look for `left out the styles for "…"` in the console. If nothing is there, the

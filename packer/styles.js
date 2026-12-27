@@ -8,7 +8,8 @@ const TYPES = {
 };
 const COMMENT = /\/\*[\s\S]*?\*\//g;
 const IMPORT = /@import\s+(?:url\(\s*)?["']?([^"')\s;]+)["']?\s*\)?([^;]*);/g;
-const ADDRESS = /url\(\s*(["']?)([^"')]+)\1\s*\)/g;
+/** A picture that is written into the styles may have quotes, brackets and further addresses of its own. */
+const ADDRESS = /url\(\s*(?:"([^"]*)"|'([^']*)'|([^"'()\s]+))\s*\)/g;
 const isElsewhere = (address) => /^(data:|https?:|#)/.test(address);
 
 /**
@@ -29,8 +30,9 @@ export function resolveStyles(css, name, load, files) {
     imported.push(condition.trim() ? `@media ${condition.trim()} {\n${inner}\n}` : inner);
     return "";
   });
-  const text = own.replace(ADDRESS, (whole, _quote, address) => {
-    if (isElsewhere(address)) return whole;
+  const text = own.replace(ADDRESS, (whole, ...found) => {
+    const address = found.slice(0, 3).find(Boolean) ?? "";
+    if (!address || isElsewhere(address)) return whole;
     const file = near(address);
     const type = TYPES[path.posix.extname(file).slice(1).toLowerCase()];
     if (type) return `url("data:${type};base64,${load(file).toString("base64")}")`;

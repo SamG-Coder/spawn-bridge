@@ -12,7 +12,7 @@
 //   finished()                            promises to resolve as soon as everything so far has been done
 //   times(size)                           the times that the card has written to a buffer of this many bytes
 
-import { Buffer, Group, Module, Pipeline, Texture, copied } from "./resources.js";
+import { Buffer, Group, Module, Pipeline, Texture, bytesOf, copied } from "./resources.js";
 import { BundleEncoder, CommandEncoder } from "./recording.js";
 
 /** Abilities that depend on the card that is really there. */
@@ -46,8 +46,8 @@ class Queue {
 
   writeTexture({ texture, mipLevel = 0, origin }, memory, { offset = 0, bytesPerRow, rowsPerImage }, size) {
     const [, height = 1, layers = 1] = Array.isArray(size) ? size : [size.width, size.height, size.depthOrArrayLayers];
-    const all = copied(memory);
-    const bytes = bytesPerRow ? all.slice(offset, offset + bytesPerRow * (rowsPerImage ?? height) * layers) : all;
+    const all = bytesOf(memory);
+    const bytes = copied(all, offset, bytesPerRow && bytesPerRow * (rowsPerImage ?? height) * layers);
     this.card.ear.painted(texture, mipLevel, origin?.z ?? 0, bytes, bytesPerRow);
   }
 

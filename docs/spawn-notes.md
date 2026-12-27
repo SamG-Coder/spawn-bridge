@@ -75,6 +75,9 @@ For those who bring a [renderer](webgpu.md).
 - There are no cube textures.
 - Copies are kept of what is written to buffers and textures, for clips of the last half minute. With large data that
   takes a lot of memory. A texture whose `source` is a `DataView` is left out.
+- iPhones and iPads close a page that wants too much memory, in every browser, and load it again a few times. A game that
+  reached 1.5 GB on its card was closed. `page.lowMemory` and `page.ended` tell of small devices, and of a phone that has
+  just closed the page. Halving the sides of large textures there saves three quarters of what they take.
 
 ## Working with a preview
 

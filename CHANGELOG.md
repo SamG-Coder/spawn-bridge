@@ -14,6 +14,7 @@ version may break things, and says so here.
 - Assets may lie beside the folder of the page: `"../levels"`.
 - Options: `prepare()` is awaited before the game runs, and an empty `farewell` leaves the words after a crash to the
   page. A game that only draws with its card no longer has to write a `picture.js` of its own from scratch.
+- Pictures that are written into a style sheet may name parts of themselves, as in `url(#g)`.
 - The packer says which lines a `world.config.yaml` that was there already needs for the leaderboards.
 - The browser driver draws WebGL on computers without a graphics card, too.
 - Fixed: with `store: "folder"`, files of several megabytes never finished loading on Spawn.

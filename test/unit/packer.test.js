@@ -85,6 +85,14 @@ test("a page is taken apart", () => {
   assert.match(page.styles, /@media print/);
 });
 
+test("pictures that are written into the styles stay as they are", () => {
+  const drawn = "url(\"data:image/svg+xml,%3Csvg fill='url(%23g)'/%3E\")";
+  const css = `a { background: ${drawn}, url( 'b.gif' ), url(b.gif) }`;
+  const { styles } = readPage("index.html", loader({ "index.html": `<style>${css}</style>`, "b.gif": "GIF" }));
+  const gif = 'url("data:image/gif;base64,R0lG")';
+  assert.ok(styles.includes(`a { background: ${drawn}, ${gif}, ${gif} }`));
+});
+
 test("nothing is loaded from elsewhere", () => {
   const page = '<script src="https://example.com/a.js"></script>';
   assert.throws(() => readPage("index.html", loader({ "index.html": page })), /nothing from elsewhere/);

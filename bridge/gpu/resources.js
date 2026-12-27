@@ -1,6 +1,12 @@
 // What the game makes on its graphics card. Nothing here is on any card: these objects only remember what they are,
 // so that whoever hears of them can tell what they are for. The names of their fields and methods are WebGPU's.
 
+/** The bytes that a typed array or a buffer stands for, without copying them. */
+export function bytesOf(memory) {
+  const { buffer = memory, byteOffset = 0, byteLength } = memory;
+  return new Uint8Array(buffer, byteOffset, byteLength);
+}
+
 /**
  * Copies bytes out of the game's memory, which may grow and move at any time. `start` and `length` count the items of
  * a typed array, and the bytes of everything else.
@@ -8,7 +14,8 @@
 export function copied(memory, start = 0, length = undefined) {
   const { buffer = memory, byteOffset = 0, byteLength, BYTES_PER_ELEMENT: size = 1 } = memory;
   const from = byteOffset + start * size;
-  const to = length === undefined ? byteOffset + byteLength : from + length * size;
+  // No more than there are.
+  const to = Math.min(byteOffset + byteLength, length === undefined ? Infinity : from + length * size);
   return new Uint8Array(buffer.slice(from, to));
 }
 
