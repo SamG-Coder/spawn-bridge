@@ -22,6 +22,7 @@ version may break things, and says so here.
 - Fixed: nothing on the page could be clicked when the body had `overflow: hidden` and everything in it was fixed or
   absolute. The body then has no height, and hid it all from the mouse.
 - Fixed: a canvas without a size in CSS covered the whole display. It now is as large as its `width` and `height`.
+- Calling `preventDefault()` on `pointerup` or `pointercancel` no longer sends the next touch to the previous target.
 
 ## 0.1.0
 
