@@ -6,7 +6,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
-import { listingModule, pack as packFiles } from "../../packer/archives.js";
+import { listingModule, pack as packFiles, readListing } from "../../packer/archives.js";
 import { filesIn, Folder } from "../../packer/folder.js";
 import { gather } from "../../packer/modules.js";
 import { pack } from "../../packer/pack.js";
@@ -160,6 +160,38 @@ test("overrides win over the bridge", async (t) => {
   const [game, out] = [folderWith(t, { ...GAME, "over/bridge/page/picture.js": "// ours\n" }), folderWith(t)];
   await pack(complete({ out, overrides: "over" }, game));
   assert.equal(read(out, "bridge/page/picture.js"), "// ours\n");
+});
+
+test("a game with an older bridge keeps the names of its things", async (t) => {
+  const [game, out] = [folderWith(t, GAME), folderWith(t)];
+  await pack(complete({ out, things: "my", boards: { wins: { name: "Wins" } } }, game));
+  assert.match(read(out, "you.yml"), /^ {2}mysave: \{\}$/m);
+  assert.match(read(out, "world.yml"), /^tools: \[boot, myranks\]$/m);
+  assert.match(read(out, "mysave.js"), /schema = \{ data: "u8\[\]" \}/);
+  assert.match(read(out, "bridge/page/browser/storage.js"), /SAVE = "mysave"/);
+  const texts = filesIn(out).filter((name) => name !== "bridge/written.txt");
+  assert.ok(texts.every((name) => !name.includes("things/") && !read(out, name).includes("bridge/things/")));
+  assert.throws(() => complete({ things: "My things" }, game), /"things" has to be/);
+});
+
+test("files beside the page's folder get the names that the game asks for", async (t) => {
+  const files = Object.fromEntries(Object.entries(GAME).map(([name, text]) => [`page/${name}`, text]));
+  const [game, out] = [folderWith(t, { ...files, "levels/1.json": "{}" }), folderWith(t)];
+  await pack(complete({ page: "page/index.html", out, assets: ["../levels"] }, game));
+  assert.match(read(out, "bridge/files/listing.js"), /^ {2}"levels\/1\.json": /m);
+});
+
+test("files that are kept have the archives of the last run", () => {
+  const before = packFiles([["a.bin", Buffer.from("old")], ["b.bin", Buffer.from("b")]], "store").listing;
+  assert.deepEqual(readListing(listingModule(before)), before);
+  const { listing, archives } = packFiles(
+    [["a.bin", Buffer.from("new")], ["b.bin", Buffer.from("c")]],
+    "store",
+    { "a.bin": before["a.bin"] },
+  );
+  assert.deepEqual(listing["a.bin"], before["a.bin"]);
+  assert.notDeepEqual(listing["b.bin"], before["b.bin"]);
+  assert.equal(archives.size, 1);
 });
 
 test("what cannot run says why", async (t) => {

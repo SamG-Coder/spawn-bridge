@@ -3,7 +3,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { listingModule, pack as packFiles, upload, written } from "./archives.js";
+import { listingModule, pack as packFiles, readListing, upload, written } from "./archives.js";
 import { filesIn, Folder } from "./folder.js";
 import { gather } from "./modules.js";
 import { readPage } from "./page.js";
@@ -32,10 +32,14 @@ export async function pack(settings, say = () => {}) {
   );
   const styles = [page.styles, ...settings.styles.map((name) => readStyles(name, load, page.files))].join("\n");
   const assets = new Set([...page.files, ...files, ...settings.assets.flatMap((name) => expand(root, name))]);
-  const { listing, archives } = packFiles([...assets].sort().map((name) => [name, load(name)]), settings.store);
+  const named = [...assets].sort().map((name) => [nameOf(name), load(name)]);
+  const { listing, archives } = packFiles(named, settings.store, keptFor(settings, root));
 
   const out = new Folder(settings.out);
-  for (const [name, file] of bridgeFor(settings)) out.write(`bridge/${name}`, read(path.join(BRIDGE, file)));
+  const rename = (text) => text.replaceAll(world.THINGS, settings.things);
+  for (const [name, file] of bridgeFor(settings)) {
+    out.write(rename(`bridge/${name}`), rename(read(path.join(BRIDGE, file))));
+  }
   if (settings.three) out.write("bridge/three/settings.js", world.threeScript(settings.three));
   // Whoever passes the bridge on has to pass on its licence.
   out.write("bridge/LICENSE.txt", read(LICENCE));
@@ -72,14 +76,25 @@ function bridgeFor({ three }) {
 function writeWorld(out, page, settings, say) {
   const hasBoards = Object.keys(settings.boards).length > 0;
   out.write("boot.js", world.bootScript({ ...settings, entries: page.entries }));
-  out.write("world.yml", world.worldFile(hasBoards, Boolean(settings.three)));
-  out.write("you.yml", world.playerFile(hasBoards));
+  out.write("world.yml", world.worldFile(settings.things, hasBoards, Boolean(settings.three)));
+  out.write("you.yml", world.playerFile(settings.things, hasBoards));
   if (hasBoards) out.write("database.sql", world.DATABASE);
   const config = out.offer("world.config.yaml", world.configFile(settings));
   if (hasBoards && !/^leaderboards:/m.test(config)) {
     say("world.config.yaml was there already, and has no leaderboards. Add these lines to it:");
     say(world.boardLines(settings.boards).join("\n"));
   }
+}
+
+/** Addresses that lead out of the page's folder count from that folder, here as in `bridge/files/store.js`. */
+const nameOf = (name) => name.replace(/^(\.\.\/)+/, "");
+
+/** What the last run has written down about the files that shall stay as they are in Spawn's store. */
+function keptFor({ store, keep, out }, root) {
+  const file = path.join(out, "bridge/files/listing.js");
+  if (store !== "store" || keep.length === 0 || !fs.existsSync(file)) return {};
+  const names = new Set(keep.flatMap((name) => expand(root, name)).map(nameOf));
+  return Object.fromEntries(Object.entries(readListing(read(file))).filter(([name]) => names.has(name)));
 }
 
 /** Text files get the same line ends on every system, so that they always have the same fingerprint. */

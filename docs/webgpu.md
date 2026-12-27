@@ -128,15 +128,13 @@ something that says so.
 
 `bridge/page/picture.js` paints 2D canvases. Yours takes its place and shows what your last pass has drawn. It has to:
 
-- export `paint()`, which is called once in each frame. It may do nothing
-- set `behind.isShown` (from `./boxes/tree.js`) to a function that says whether there is a picture, so that the ground
-  of the page does not cover it
-- have two functions in its shader, `bridgeScreen(place: vec2f) -> vec3f` and `bridgeScreenLight(place: vec2f) -> vec3f`.
+- export `paint()`, which is called once in each frame. If nothing but the card draws, this is all it has to do:
+  `export { findCanvases as paint } from "./canvases.js"`. That keeps the ground of the page from covering the picture
+- have two functions in its shader, or in that of your last pass, `bridgeScreen(place: vec2f) -> vec3f` and `bridgeScreenLight(place: vec2f) -> vec3f`.
   They return the colour of the picture at a place in pixels, as the screen holds it and as light. Boxes that fade as
   one need them
 
-Begin with a copy of the [original](../bridge/page/picture.js). A game that uses 2D canvases as well has to keep what
-the original does with them.
+A game that uses 2D canvases as well begins with a copy of the [original](../bridge/page/picture.js).
 
 ## Testing it
 

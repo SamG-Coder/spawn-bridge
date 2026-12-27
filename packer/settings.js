@@ -32,6 +32,12 @@ const SETTINGS = {
   },
   styles: { otherwise: [], check: isTexts, wants: "a list of CSS files beside the page" },
   overrides: { otherwise: null, check: isText, wants: "a folder" },
+  things: {
+    otherwise: "bridge/things/",
+    check: (value) => /^[a-z][a-z\d]*$/.test(value),
+    wants: 'a short word in small letters, such as "my"',
+  },
+  keep: { otherwise: [], check: isTexts, wants: "a list of files and folders among the assets" },
   options: { otherwise: null, check: isText, wants: "the name of a module in the overrides" },
   three: {
     otherwise: false,

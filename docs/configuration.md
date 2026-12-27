@@ -32,13 +32,15 @@ It is a module, so it may compute things. A name that is no setting is an error,
 | [`three`](three.md#turning-it-on) | `false` | `true`, or an object with sizes, if the game draws with Three.js |
 | [`query`](#query) | `""` | The end of the page's address |
 | [`styles`](#styles) | `[]` | More CSS, only for Spawn |
+| [`things`](#things) | `"bridge/things/"` | What the names of the bridge's things begin with |
+| [`keep`](#keep) | `[]` | Files that stay in the store as they were last time |
 | [`overrides`](#overrides) | | Files that replace those of the bridge |
 | [`options`](#options) | | A module with things for the bridge |
 
 ### page
 
-The HTML file. Its folder is the root of your game: all addresses are seen from there, and nothing outside of it can be
-loaded.
+The HTML file. Its folder is the root of your game: all addresses are seen from there. Scripts have to lie in it. Other
+files may lie beside it: list them under `assets` as `"../levels"`, and load them as `"../levels/1.json"`.
 
 ### out
 
@@ -98,6 +100,20 @@ What the game finds in `location.search`, for games that know words such as `?qu
 CSS files that come after those of the page, for the few things that should look different on Spawn. Names are seen from
 the folder of the page.
 
+### things
+
+The bridge keeps what belongs to a player on a thing of Spawn's, in properties such as `bridge/things/save`. With
+`things: "my"` that one is called `mysave`, and all others follow.
+
+You need this for one reason: your game is on Spawn already, with a bridge of its own whose properties had such names.
+Spawn finds what players have saved by the name. **Never change it once people have played**, or their saves are gone.
+
+### keep
+
+Files and folders among the assets that have not really changed. They keep the archives of the last run, even if their
+bytes are different, so that nobody loads them again. This is for files that a build writes a little differently each
+time. Only means something with `store: "store"`. Take a name off the list when its file has changed.
+
 ### overrides
 
 A folder that is laid over the finished game. A file in it takes the place of the one with the same name:
@@ -118,14 +134,15 @@ The name of a module in the overrides, whose default export goes to the bridge:
 ```js
 // spawn/options.js
 export default {
-  /** What players read when the game has crashed. */
+  /** What players read when the game has crashed. With an empty text, the page's own `error` listener says it. */
   farewell: "Sorry, that was a bug. Reload the page to go on.",
 };
 ```
 
 | Option | |
 | --- | --- |
-| `farewell` | The text after a crash |
+| `farewell` | The text after a crash. Empty if your page tells players itself |
+| `prepare()` | Awaited before the scripts of the game run |
 | `card` | The graphics card for WebGPU: see [WebGPU](webgpu.md) |
 | `decode(picture, …)` | Takes the place of `createImageBitmap` |
 | `isBusy()` | Says that the engine is not ready yet for what the game has drawn. The page stands still until it is |

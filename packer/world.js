@@ -2,6 +2,9 @@
 
 const HEAD = "Written by the packer of spawn-bridge. Do not edit";
 
+/** What the names of the bridge's things begin with, unless a game says something else. */
+export const THINGS = "bridge/things/";
+
 /** The script that Spawn runs first. */
 export function bootScript({ entries, players, options, three }) {
   const run = entries.map((name) => `    await (await import(${JSON.stringify(`./game/${name}`)})).ready;\n`).join("");
@@ -44,8 +47,8 @@ export function versionScript(version) {
 const THREE = ["pictures", "look", "light", "tone", "shade", "scene"].map((name) => `bridge/three/${name}`);
 
 /** The tools of a room. */
-export function worldFile(hasBoards, hasThree) {
-  const tools = [...(hasThree ? THREE : []), "boot", ...(hasBoards ? ["bridge/things/ranks"] : [])];
+export function worldFile(things, hasBoards, hasThree) {
+  const tools = [...(hasThree ? THREE : []), "boot", ...(hasBoards ? [`${things}ranks`] : [])];
   return `# ${HEAD}.\ntools: [${tools.join(", ")}]\n`;
 }
 
@@ -56,12 +59,12 @@ export const threeScript = ({ texture = 512, shadow = 2048 }) =>
   `/** The same for the picture of the shadows. */\nexport const shadow = ${shadow};\n`;
 
 /** What a player owns. */
-export function playerFile(hasBoards) {
-  const boards = "  bridge/things/result: { done: true }\n  bridge/things/top: { done: true }\n";
+export function playerFile(things, hasBoards) {
+  const boards = `  ${things}result: { done: true }\n  ${things}top: { done: true }\n`;
   return (
     `# ${HEAD}.\n` +
     "# Whoever plays: their hands, what is kept for them between visits, and what they show to the others.\n" +
-    "you:\n  per: player\n  bridge/things/keys: {}\n  bridge/things/save: {}\n  bridge/things/room: { who: 0 }\n" +
+    `you:\n  per: player\n  ${things}keys: {}\n  ${things}save: {}\n  ${things}room: { who: 0 }\n` +
     (hasBoards ? boards : "")
   );
 }

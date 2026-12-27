@@ -36,24 +36,25 @@ function find() {
  *
  * - `content` is the page: `{ body, styles, outermost, query }`, taken from the game's own by the packer.
  * - `run()` loads and starts the game's own code. It is called once there is a player.
+ * - `prepare()` is awaited before that, for games that have to load something for their card.
  * - `three` is what draws the scenes of Three.js, if the game has any.
  * - Everything else goes to `page.open()`: `card`, `decode`, `isBusy` and `farewell`.
  *
  * The game finds the room and the leaderboards in `window.host`, as `room` and `boards`, and `three` if it is there.
  * In a browser there is no such thing, which is how a game can tell.
  */
-export function start({ content, run, three, ...options }) {
+export function start({ content, run, prepare = () => {}, three, ...options }) {
   window.host = { room: people.together, boards: results.boards, ...(three && { three }) };
   page.open({ ...content, fetch, ...options });
   // Where it stands does not matter: the page is drawn flat onto the display.
   spawn({ camera: 1, at: [1, 0, 0, 0], rotation: [0, 0, 0], "bridge/things/eye": true });
-  on("frame", (now) => frame(now, run));
+  on("frame", (now) => frame(now, prepare, run));
 }
 
 /** The version that runs here. */
 let running = null;
 
-function frame(now, run) {
+function frame(now, prepare, run) {
   if (running !== null && running !== version) {
     // Spawn exchanges single files under a running game, but this one is only whole with all of them: it starts anew.
     running = version;
@@ -63,5 +64,5 @@ function frame(now, run) {
   page.turn(now, { canvas });
   if (running !== null) return;
   running = version;
-  Promise.resolve().then(run).then(page.arrived).catch(page.giveUp);
+  Promise.resolve().then(prepare).then(run).then(page.arrived).catch(page.giveUp);
 }

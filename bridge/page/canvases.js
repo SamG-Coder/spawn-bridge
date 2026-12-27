@@ -13,6 +13,13 @@ const pen = glass.getContext("2d");
 let isShown = false;
 behind.isShown = () => isShown;
 
+/** Finds the canvases that are to be seen, and keeps the ground of the page from covering them. */
+export function findCanvases() {
+  const canvases = [...window.document.descendants()].filter(isSeen);
+  if (canvases.length > 0 !== isShown) turn(!isShown);
+  return canvases;
+}
+
 /**
  * Returns what paints the glass, to be called in each frame in which the game may have painted. The glass is shown by a
  * thing with the property `name`, whose `count` says whether it is to be drawn. Where no canvas is, the glass has the
@@ -25,12 +32,9 @@ export function painter(name, { isClear = false } = {}) {
     if (thing[name].count !== count) thing[name].count = count;
   };
   return () => {
-    const { document } = window;
-    const canvases = [...document.descendants()].filter(isSeen);
-    if (canvases.length > 0 !== isShown) turn(!isShown);
-    const painted = canvases.filter(({ surface }) => surface);
+    const painted = findCanvases().filter(({ surface }) => surface);
     show(Number(painted.length > 0));
-    if (painted.length > 0) paint(painted, isClear ? null : groundOf(document));
+    if (painted.length > 0) paint(painted, isClear ? null : groundOf(window.document));
   };
 }
 

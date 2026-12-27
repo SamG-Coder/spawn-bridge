@@ -24,12 +24,17 @@ export const fingerprint = (bytes) => createHash("sha256").update(bytes).digest(
 
 /**
  * Packs files, given as pairs of a name and its bytes. Returns the listing for `bridge/files/store.js`, and the
- * archives by their addresses.
+ * archives by their addresses. `kept` is a listing of files that are in the store already and stay as they are there.
  */
-export function pack(files, place) {
+export function pack(files, place, kept = {}) {
   const [listing, archives] = [{}, new Map()];
   const most = place === "folder" ? MOST_IN_SCRIPT : undefined;
   for (const [name, bytes] of files) {
+    if (name in listing) throw new Error(`two files would both be ${name}`);
+    if (name in kept) {
+      listing[name] = kept[name];
+      continue;
+    }
     listing[name] = pieces(bytes, most).map((piece) => {
       const archive = zip(piece);
       const mark = fingerprint(archive);
@@ -59,6 +64,13 @@ export function listingModule(listing) {
     "/** How to load the pieces that lie in the game's own folder, by their addresses. */\n",
     `export const folder = {\n${loaders.join("")}};\n`,
   ].join("");
+}
+
+/** The listing that such a module holds, without the files that lie in the folder. */
+export function readListing(text) {
+  const lines = [...text.matchAll(/^ {2}("(?:[^"\\]|\\.)*"): (\[.*\]),$/gm)];
+  const known = lines.map(([, name, archives]) => [JSON.parse(name), JSON.parse(archives)]);
+  return Object.fromEntries(known.filter(([, archives]) => !archives.some(([address]) => isInFolder(address))));
 }
 
 /** An archive in letters, as a script. Those reach the game wherever it runs, unlike text files. */

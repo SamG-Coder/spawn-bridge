@@ -6,6 +6,7 @@ import path from "node:path";
 import { parseArgs } from "node:util";
 import { pack } from "../packer/pack.js";
 import { readSettings, SETTINGS_FILE } from "../packer/settings.js";
+import { THINGS } from "../packer/world.js";
 import { play, readScenario } from "../testing/scenario.js";
 import { serveStand } from "../testing/stand/server.js";
 
@@ -88,7 +89,8 @@ async function settingsFor({ game, out }) {
 /** Packs a game to be played on this computer, where nothing has to go to Spawn's store. */
 async function packHere(options, { query } = {}) {
   const settings = await settingsFor({ game: options.game, out: options.out ?? path.join(options.game, STAND) });
-  const here = { ...settings, store: "folder", query: query ?? settings.query };
+  // The stand knows the things of the bridge by their usual names, and keeps nothing for anybody.
+  const here = { ...settings, things: THINGS, store: "folder", query: query ?? settings.query };
   // Nobody else reads this folder, so there is no reason to say that its files are large.
   await pack(here);
   return here;

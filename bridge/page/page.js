@@ -43,7 +43,7 @@ let farewell;
  * - `decode` turns pictures into something its canvases can draw. Without it, the browser's own way is taken.
  * - `card` is what a game with a renderer of its own draws with: see `gpu/card.js`.
  * - `isBusy()` says that the engine is not ready for the world the game has drawn. Until it is, the page stands still.
- * - `farewell` is what the player reads when the game has crashed.
+ * - `farewell` is what the player reads when the game has crashed. If it is empty, the game says something itself.
  */
 export function open({ body, styles, outermost = {}, query = "", fetch, decode = decodeByItself, ...others }) {
   const { card = null } = others;
@@ -125,7 +125,7 @@ function measure(canvas) {
 function report(error) {
   console.error(error);
   send(window, new PageEvent("error", { error, message: String(error?.message ?? error) }));
-  if (error instanceof WebAssembly.RuntimeError) sayInstead(farewell);
+  if (farewell && error instanceof WebAssembly.RuntimeError) sayInstead(farewell);
 }
 
 /** Tells the player why there is no game. */

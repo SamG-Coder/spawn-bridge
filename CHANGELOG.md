@@ -9,6 +9,11 @@ version may break things, and says so here.
   Spawn's engine. See [Three.js](docs/three.md).
 - **A tutorial**: [a Three.js game in ten stages](docs/tutorial.md), and the game itself, `examples/clothyard`.
 - **Import maps**: `import "three"` works if the page says which file is behind the name.
+- **Games with an older bridge of their own can move here** without losing what players have saved: `things` in the
+  settings says how their properties are called, `keep` spares players from loading files again.
+- Assets may lie beside the folder of the page: `"../levels"`.
+- Options: `prepare()` is awaited before the game runs, and an empty `farewell` leaves the words after a crash to the
+  page. A game that only draws with its card no longer has to write a `picture.js` of its own from scratch.
 - The packer says which lines a `world.config.yaml` that was there already needs for the leaderboards.
 - The browser driver draws WebGL on computers without a graphics card, too.
 - Fixed: with `store: "folder"`, files of several megabytes never finished loading on Spawn.
