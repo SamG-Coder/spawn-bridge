@@ -27,8 +27,12 @@ export function point(event) {
   // What is switched off hears nothing of being pressed, and neither does what is in it.
   if (PRESSES.has(event.type) && lineage(target).some((element) => element.disabled)) return;
   locate(event, target);
-  if (send(target, event)) REACTIONS[event.type]?.(event, target);
+  const allowed = send(target, event);
+  // A finger has left even when the game calls preventDefault. The next one can have the same id.
+  if (allowed || isRelease(event)) REACTIONS[event.type]?.(event, target);
 }
+
+const isRelease = ({ type }) => type === "pointerup" || type === "pointercancel";
 
 /** Whether an event belongs to a finger that moves a list. Nothing on the page hears of it any more. */
 function isScrolling(event) {
@@ -42,7 +46,7 @@ function isScrolling(event) {
     }
     return step !== "";
   }
-  if (event.type === "pointerup" || event.type === "pointercancel") return scrolling.letGo(event);
+  if (isRelease(event)) return scrolling.letGo(event);
   return hasScrolled && PRESSES.has(event.type);
 }
 
