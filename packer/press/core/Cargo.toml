@@ -1,0 +1,20 @@
+# The part of the press that is WebAssembly. `node packer/press/core/build.js` makes `bridge/files/press/core.js` of it.
+[package]
+name = "press-core"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[profile.release]
+opt-level = 2
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = "symbols"
+
+# A folder above may be a workspace of somebody else.
+[workspace]

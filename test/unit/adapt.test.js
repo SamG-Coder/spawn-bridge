@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { adapt, NAMES } from "../../packer/adapt.js";
 import { declaredIn } from "../../packer/declared.js";
+import { gather } from "../../packer/modules.js";
 import { scan } from "../../packer/scan.js";
 import { waits } from "../../packer/waiting.js";
 
@@ -103,4 +104,26 @@ test("the bridge has every name that the packer promises", async () => {
   for (const name of [...NAMES, "chance"]) assert.ok(name in names, name);
   // The other way round, a name that nobody promises would never be used.
   assert.deepEqual(Object.keys(names).filter((name) => !NAMES.has(name) && name !== "chance"), []);
+});
+
+test("workers are found by their whole name, and get their scripts as they are", () => {
+  const files = {
+    "src/main.js": `const a = new Worker(new URL("./far/work.js", import.meta.url), { type: "module" });
+      const b = new Worker('own.js', { type: "module" }); import "./far/sums.js"; new Worker(anything);`,
+    "src/far/work.js": 'import { sum } from "./sums.js"; self.onmessage = () => postMessage(sum() + Math.random());',
+    "src/far/sums.js": "export const sum = () => performance.now();",
+    "own.js": "",
+  };
+  const { scripts, workers, files: others } = gather(["src/main.js"], (name) => files[name]);
+  const main = scripts.get("src/main.js");
+  assert.ok(main.includes('new Worker("workers/src/far/work.js", { type: "module" })'), main);
+  assert.ok(main.includes('new Worker("workers/own.js", { type: "module" })'));
+  assert.ok(main.includes("new Worker(anything)"));
+  assert.deepEqual([...scripts.keys()].sort(), ["src/far/sums.js", "src/main.js"]);
+  assert.deepEqual([...workers.keys()].sort(), ["own.js", "src/far/sums.js", "src/far/work.js"]);
+  assert.deepEqual(others, []);
+  // What stands in for the browser needs a page.
+  assert.match(scripts.get("src/far/sums.js"), /^import \{ performance \}/);
+  assert.equal(workers.get("src/far/sums.js"), files["src/far/sums.js"]);
+  assert.equal(workers.get("src/far/work.js"), files["src/far/work.js"]);
 });

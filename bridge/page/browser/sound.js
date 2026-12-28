@@ -4,6 +4,8 @@
 // away by then: whoever reads them gets silence, and the sounds would be missing for good. So the samples of a new
 // recording are held here until the game has had time to read them.
 
+import { createScriptProcessor } from "./processor.js";
+
 /** For how many of the game's frames they are held. It reads them in the first, the others are to be safe. */
 const FRAMES = 30;
 
@@ -19,6 +21,7 @@ export function AudioContext(options) {
     holdSamples(recording);
     return recording;
   };
+  context.createScriptProcessor = (...details) => createScriptProcessor(context, ...details);
   return context;
 }
 

@@ -22,6 +22,13 @@ export async function sheet(page, pictures, { across = 2, width = 640 } = {}) {
   return Buffer.from(address.split(",")[1], "base64");
 }
 
+/** Turns a picture of any kind that browsers know, such as JPEG, into a PNG with the same colours. */
+export async function pngOf(page, bytes) {
+  const letters = JSON.stringify(Buffer.from(bytes).toString("base64"));
+  const address = await page.evaluate(`(${pngOnPage})(${letters})`);
+  return Buffer.from(address.split(",")[1], "base64");
+}
+
 // These run on a page, so they must not use anything from around them.
 
 async function compareOnPage(before, after, noise) {
@@ -82,5 +89,14 @@ async function sheetOnPage(items, across, width) {
     pen.fillText(label, x, y + 18);
     pen.drawImage(pictures[index], x, y + LINE, width, heights[index]);
   });
+  return canvas.toDataURL("image/png");
+}
+
+async function pngOnPage(letters) {
+  const bytes = Uint8Array.from(atob(letters), (letter) => letter.charCodeAt(0));
+  const picture = await createImageBitmap(new Blob([bytes]), { colorSpaceConversion: "none" });
+  const { width, height } = picture;
+  const canvas = Object.assign(document.createElement("canvas"), { width, height });
+  canvas.getContext("2d").drawImage(picture, 0, 0);
   return canvas.toDataURL("image/png");
 }

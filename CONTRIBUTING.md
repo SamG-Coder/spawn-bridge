@@ -21,6 +21,9 @@ npm run example        # plays the example in the stand
 There is nothing to install. The browser tests use the Chrome, Edge or Chromium that is on your computer. If yours is
 somewhere unusual, say where in `BROWSER_PATH`.
 
+Only `packer/press/core` is different: it is Rust, and what comes out of it lies in the repository. Whoever changes it
+needs `cargo` with the target `wasm32-unknown-unknown`, and builds it with `node packer/press/core/build.js`.
+
 ### Where things are
 
 | Folder | Runs in | What is in it |

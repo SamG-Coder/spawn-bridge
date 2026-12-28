@@ -21,23 +21,38 @@ export const NAMES = new Set([
 /** The folder of the page, in addresses that a script works out by itself. The bridge's `fetch` knows it. */
 export const ORIGIN = "https://game.invalid/";
 
+/** The folder of scripts that run in workers. They are other ones than those of the page, even if both use a file. */
+export const WORKERS = "workers/";
+
 /** WebAssembly that arrives as a stream needs a real answer of the browser. Every loader can also do without. */
 const STREAMING = /typeof WebAssembly\.instantiateStreaming\s*===?\s*(["'])function\1/g;
 
 /**
  * Returns the script the way Spawn can run it, and what else it needs: `imports` are the modules it asks for, and
- * `files` those it names with `new URL("…", import.meta.url)`, both as it writes them. `name` is where the script lies,
- * seen from the folder of the page. `lookUp(specifier)` returns what to import instead of a name such as "three", or
- * null.
+ * `files` those it names with `new URL("…", import.meta.url)`, both as it writes them. `workers` are the scripts that
+ * it begins as workers, by their names seen from the folder of the page.
+ *
+ * `name` is where the script lies, seen from the folder of the page. `lookUp(specifier)` returns what to import instead
+ * of a name such as "three", or null. With `isBeside` the script runs in a worker, where nothing stands in for the
+ * browser.
  */
-export function adapt(source, name, lookUp = () => null) {
+export function adapt(source, name, lookUp = () => null, isBeside = false) {
   const code = source.replace(STREAMING, "false");
   const tokens = scan(code);
   const [declared, used] = [declaredIn(tokens), new Set()];
-  const [imports, files, changes] = [[], [], []];
+  const [imports, files, workers, changes] = [[], [], [], []];
+  let end = 0;
 
   tokens.forEach((token, index) => {
+    if (token.start < end) return;
     const [before, after] = [tokens[index - 1], tokens[index + 1]];
+    const worker = declared.has("Worker") ? null : workerAt(tokens, index, name);
+    if (worker) {
+      workers.push(worker.name);
+      changes.push({ ...worker.place, text: JSON.stringify(`${WORKERS}${worker.name}`) });
+      end = worker.place.end;
+      return;
+    }
     if (token.kind === "string" && isSpecifier(tokens, index)) {
       const specifier = textOf(token);
       const other = lookUp(specifier);
@@ -47,6 +62,8 @@ export function adapt(source, name, lookUp = () => null) {
     if (token.kind !== "name" || before?.text === "." || before?.text === "?.") return;
     if (token.text === "import" && after?.text === "." && tokens[index + 2]?.text === "meta") {
       readMeta(tokens, index, { name, files, changes });
+    } else if (isBeside) {
+      // Workers have the real thing, as far as there is any.
     } else if (token.text === "Math" && after?.text === "." && tokens[index + 2]?.text === "random") {
       if (declared.has("Math")) return;
       used.add("chance");
@@ -61,9 +78,25 @@ export function adapt(source, name, lookUp = () => null) {
 
   const changed = applied(code, changes);
   const text = waits(tokens) ? inOnePiece(changed, scan(changed), name) : changed;
-  if (used.size === 0) return { text, imports, files };
+  const others = { imports, files, workers };
+  if (used.size === 0) return { text, ...others };
   const up = path.posix.relative(path.posix.dirname(`game/${name}`), "bridge/page/names.js");
-  return { text: `import { ${[...used].sort().join(", ")} } from "${up}";\n${text}`, imports, files };
+  return { text: `import { ${[...used].sort().join(", ")} } from "${up}";\n${text}`, ...others };
+}
+
+/**
+ * The script that `new Worker("…", { type: "module" })` begins at this place, if there is one, or the same with
+ * `new URL("…", import.meta.url)`. Spawn's server finds it by reading the call, so its whole name has to stand there.
+ */
+function workerAt(tokens, index, from) {
+  const texts = (first, count) => tokens.slice(index + first, index + first + count).map(({ text }) => text).join(" ");
+  if (texts(0, 1) !== "Worker" || texts(-1, 1) !== "new" || texts(1, 1) !== "(") return null;
+  const isSeenFromHere = texts(2, 3) === "new URL (" && texts(6, 7) === ", import . meta . url )";
+  const [string, last] = isSeenFromHere ? [tokens[index + 5], index + 12] : [tokens[index + 2], index + 2];
+  const isModule = /^, \{ type : ["']module["'] \}/.test(texts(last + 1 - index, 6));
+  if (string?.kind !== "string" || !isModule) return null;
+  const name = path.posix.join(isSeenFromHere ? path.posix.dirname(from) : ".", textOf(string));
+  return { name, place: { start: tokens[index + 2].start, end: tokens[last].end } };
 }
 
 /** Whether a string says which module to import. */
