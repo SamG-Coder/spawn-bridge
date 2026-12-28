@@ -8,8 +8,9 @@ import { openPicture } from "./picture.js";
 import { loadProperties, runJobs, stepRoom } from "./properties.js";
 import { having, remove, Thing, world } from "./things.js";
 import { standThree } from "./three.js";
+import { windowsFor } from "./windows.js";
 
-const { room: roomName, player: playerName, properties, tools, you } = JSON.parse(
+const { room: roomName, player: playerName, properties, tools, you, sells } = JSON.parse(
   document.querySelector("#facts").textContent,
 );
 const [stage, picture] = ["#stage", "#picture"].map((name) => document.querySelector(name));
@@ -20,7 +21,16 @@ const LEAD = 0.02;
 const listeners = { frame: [], gpu: [], step: [] };
 const start = performance.now();
 
+/** What Spawn keeps for a player is kept by the browser here, under the name of the player. */
+const drawer = (name) => `spawn-bridge ${name} ${playerName}`;
+
 const me = { id: `player:${playerName}`, name: playerName, guest: playerName === "" };
+/** What the player has bought, the latest first. Others do not hear of it. */
+Object.defineProperty(me, "owns", { value: JSON.parse(localStorage.getItem(drawer("owns")) ?? "[]") });
+function buys(id) {
+  me.owns.unshift(id);
+  localStorage.setItem(drawer("owns"), JSON.stringify(me.owns));
+}
 const time = { now: 0, scale: 1 };
 const canvas = {
   get width() {
@@ -47,7 +57,7 @@ Object.assign(globalThis, {
   changed: () => [],
   room: { name: roomName, maxPlayers: null, rejoin: () => location.reload() },
   files: { bytes: loadBytes },
-  open: (address) => console.info(`the game wants to open ${address}`),
+  open: windowsFor({ me, sells, buys }),
   mainCamera: null,
   standThree,
 });
@@ -57,12 +67,8 @@ async function loadBytes(name) {
   return answer.ok ? answer.arrayBuffer() : null;
 }
 
-/**
- * What Spawn keeps for a player is kept by the browser here, under the name of the player: the bytes on these
- * properties, by the names of the drawers they go to.
- */
+/** The properties whose bytes are kept, by the names of the drawers they go to. */
 const KEPT = { save: "bridge/things/save", own: "bridge/things/own" };
-const drawer = (name) => `spawn-bridge ${name} ${playerName}`;
 
 /** The things of whoever plays. */
 function arrive() {

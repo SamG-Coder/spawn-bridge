@@ -20,6 +20,7 @@ It packs the game into `.spawn-bridge/stand` and serves it together with a small
 | --- | --- |
 | `/` | Plays as Ada in the room "main" |
 | `/?player=Ben` | Plays as Ben. Open as many tabs as you like |
+| `/?player=` | Plays as a guest, without a name |
 | `/?room=other` | Another room |
 
 Only your own computer can reach it. After a change, start it again: it packs only once.
@@ -36,6 +37,7 @@ Only your own computer can reach it. After a change, start it again: it packs on
 | Other players | tabs of the same browser, at once | over the network, after about 90 ms |
 | Leaderboards | in memory, gone when the stand stops | kept |
 | `localStorage` | kept by your browser, by the name of the player | kept by Spawn |
+| Things [for sale](shop.md) | a window that takes no money. Kept by your browser | Spawn's window, for Spoins |
 | Things that are for their player alone | not sent to the others | the same |
 | Who may change what | everybody everything | strict |
 | Spawn's own page around the game | no | yes |

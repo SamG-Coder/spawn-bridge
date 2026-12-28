@@ -164,6 +164,22 @@ test("a new game on Spawn has settings of its own, so the author hears of missin
   assert.match(heard.join("\n"), /^leaderboards:\n {2}wins: \{ name: "Wins", direction: desc \}$/m);
 });
 
+test("things for sale are written where Spawn finds them, and the author hears of what is missing", async (t) => {
+  const shop = { hat: { name: 'Hat, "straw"', price: 20 }, tea: { name: "Tea", price: 5, once: false } };
+  const [game, out, heard] = [folderWith(t, GAME), folderWith(t), []];
+  const packed = (goods) => pack(complete({ out, shop: goods }, game), (words) => heard.push(words));
+  await packed(shop);
+  const lines = 'sell:\n  hat: { name: "Hat, \\"straw\\"", price: 20, once: true }\n  tea: { name: "Tea", price: 5 }\n';
+  assert.ok(read(out, "world.config.yaml").endsWith(lines));
+  assert.ok(read(out, "boot.js").includes(`  goods: ${JSON.stringify(shop)},\n`));
+  assert.deepEqual(heard, []);
+  await packed({ ...shop, tea: { name: "Tea", price: 50 } });
+  assert.match(heard.join("\n"), /^sell:\n {2}tea: \{ name: "Tea", price: 50, once: true \}$/m);
+  for (const wrong of [{ hat: 20 }, { "a hat": shop.hat }, { hat: { name: "Hat", price: 1.5 } }, { hat: {} }]) {
+    assert.throws(() => complete({ shop: wrong }, game), /"shop" has to be/);
+  }
+});
+
 test("overrides win over the bridge", async (t) => {
   const [game, out] = [folderWith(t, { ...GAME, "over/bridge/page/picture.js": "// ours\n" }), folderWith(t)];
   await pack(complete({ out, overrides: "over" }, game));

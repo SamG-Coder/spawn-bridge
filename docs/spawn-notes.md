@@ -51,6 +51,12 @@ What we have found out while bringing games to Spawn, and what the bridge does a
 - A change takes around 90 ms to reach the others, sometimes 200 ms.
 - An account is one player, no matter in how many windows. Guests may be alone in the build room.
 
+## Windows of Spawn's
+
+- `open("spawn:invite")`, `open("spawn:buy/hat")` and `open("spawn:signin")` work only while a press is being handled.
+- `me.owns` has the names of everything that a player has bought, the latest first, and a name twice if it was bought
+  twice. `me.guest` says that somebody has no account.
+
 ## Leaderboards
 
 - Games cannot read them, so the bridge keeps a table as well.

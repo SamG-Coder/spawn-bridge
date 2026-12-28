@@ -9,6 +9,8 @@ import { Results } from "./results.js";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 
+const CONFIG = "world.config.yaml";
+
 const TYPES = {
   ...{ ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".html": "text/html" },
   ...{ ".json": "application/json", ".txt": "text/plain", ".png": "image/png", ".wasm": "application/wasm" },
@@ -32,8 +34,16 @@ function readPlayer(folder) {
   }));
 }
 
+const FIELD = /(\w+):\s*("(?:[^"\\]|\\.)*"|[^,]+)/g;
 const readFields = (text) =>
-  Object.fromEntries([...text.matchAll(/(\w+):\s*([^,]+)/g)].map(([, name, value]) => [name, JSON.parse(value)]));
+  Object.fromEntries([...text.matchAll(FIELD)].map(([, name, value]) => [name, JSON.parse(value)]));
+
+/** What is for sale. Spawn finds it in the same file, whatever the game believes. */
+function readGoods(folder) {
+  const [, lines = ""] = /^sell:\n((?: .*\n?)*)/m.exec(fs.readFileSync(path.join(folder, CONFIG), "utf8")) ?? [];
+  const things = [...lines.matchAll(/^ {2}([\w-]+):\s*\{(.*)\}/gm)];
+  return Object.fromEntries(things.map(([, id, fields]) => [id, readFields(fields)]));
+}
 
 function pageFor(folder, address) {
   const properties = filesIn(path.join(folder, "bridge", "things")).map((name) => `bridge/things/${name.slice(0, -3)}`);
@@ -43,6 +53,7 @@ function pageFor(folder, address) {
     properties: [...properties, "bridge/page/boxes/box", "bridge/page/boxes/veil", "bridge/page/picture"],
     tools: readTools(folder),
     you: readPlayer(folder),
+    sells: readGoods(folder),
   };
   const page = fs.readFileSync(path.join(HERE, "stand.html"), "utf8");
   return page.replace("{{facts}}", () => JSON.stringify(facts).replaceAll("<", "\\u003c"));

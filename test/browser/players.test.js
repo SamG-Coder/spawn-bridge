@@ -53,3 +53,46 @@ test("what players save", async (t) => {
     assert.equal(await drawer(second, "save", "Cleo"), "null");
   });
 });
+
+test("things for sale", async (t) => {
+  const { open } = await stand(t, "test/pages/fair", "Fair");
+
+  await t.test("are bought in a window that takes no money here, and are still there later", async () => {
+    const page = await open();
+    await page.find("Hat: you have 0.");
+    await page.press("Buy Hat for 20");
+    await page.find("nothing is paid");
+    await page.press("Not now");
+    assert.ok(await page.says("Hat: you have 0."));
+    await page.press("Buy Hat for 20");
+    await page.press("css=dialog button");
+    await page.find("Hat: you have 1.");
+    for (let count = 1; count <= 2; count += 1) {
+      await page.press("Buy Tea for 5");
+      await page.press("css=dialog button");
+      await page.find(`Tea: you have ${count}.`);
+    }
+    // The game behind the window has heard only of its own buttons.
+    assert.ok(await page.says("4 presses"));
+    assert.deepEqual(page.errors, []);
+    const again = await open({}, "?room=other");
+    await again.find("Hat: you have 1.");
+    await again.press("Buy Hat for 20");
+    assert.match(again.errors.join(), /sold once/);
+  });
+
+  await t.test("open their window only during a press", async () => {
+    const page = await open({}, "?player=Ben");
+    await inGame(page, 'window.host.shop.buy("hat")');
+    assert.match(page.errors.join(), /only while a press is being handled/);
+    assert.equal(await page.evaluate('document.querySelector("dialog")'), null);
+  });
+
+  await t.test("need an account", async () => {
+    const page = await open({}, "?player=");
+    await page.press("Sign in");
+    await page.press("css=dialog button");
+    await page.find("Hat: you have 1.");
+    assert.equal(await page.evaluate("location.search"), "?player=Ada");
+  });
+});

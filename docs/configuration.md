@@ -29,6 +29,7 @@ It is a module, so it may compute things. A name that is no setting is an error,
 | [`store`](#store) | `"folder"` | Where those files are kept |
 | [`players`](#players) | `8` | How many people fit into a room |
 | [`boards`](#boards) | `{}` | Leaderboards |
+| [`shop`](#shop) | `{}` | Things for sale |
 | [`three`](three.md#turning-it-on) | `false` | `true`, or an object with sizes, if the game draws with Three.js |
 | [`query`](#query) | `""` | The end of the page's address |
 | [`styles`](#styles) | `[]` | More CSS, only for Spawn |
@@ -90,6 +91,20 @@ boards: {
 `name` is what players read. `direction` is what Spawn's own leaderboard goes by: `"desc"` if more is better, `"asc"` if
 less is. The table that `window.host.boards.top()` reads always puts the highest first, so for now a board with `"asc"`
 is only right on Spawn's own page. See [Multiplayer](multiplayer.md#leaderboards).
+
+### shop
+
+Things that players can buy for Spoins, by the names that your scripts use for them:
+
+```js
+shop: {
+  hat: { name: "Straw hat", price: 20 },
+  tea: { name: "Cup of tea", price: 5, once: false },
+}
+```
+
+`name` is what players read, `price` a whole number of Spoins. With `once: false` somebody can buy it more than once.
+See [Things for sale](shop.md).
 
 ### query
 

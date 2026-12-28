@@ -6,7 +6,7 @@ const HEAD = "Written by the packer of spawn-bridge. Do not edit";
 export const THINGS = "bridge/things/";
 
 /** The script that Spawn runs first. */
-export function bootScript({ entries, players, options, three }) {
+export function bootScript({ entries, players, options, three, shop }) {
   const load = (name) => `    await (await late(() => import(${JSON.stringify(`./game/${name}`)}))).ready;\n`;
   const run = entries.map(load).join("");
   return [
@@ -23,6 +23,7 @@ export function bootScript({ entries, players, options, three }) {
     "start({",
     "  content,",
     ...(three ? ["  isBusy,", "  three,"] : []),
+    ...(Object.keys(shop).length > 0 ? [`  goods: ${JSON.stringify(shop)},`] : []),
     ...(options ? ["  ...options,"] : []),
     "  async run() {",
     `${run}  },`,
@@ -75,15 +76,15 @@ export function playerFile(things, hasBoards) {
   );
 }
 
-/** What the game is called, and which leaderboards it has. The author goes on with this one. */
-export function configFile({ name, description, boards }) {
+/** What the game is called, which leaderboards it has and what it sells. The author goes on with this one. */
+export function configFile({ name, description, boards, shop }) {
   const lines = [
     `name: ${JSON.stringify(name)}`,
     ...(description ? [`description: ${JSON.stringify(description)}`] : []),
     "engine:",
     "  core: 2",
   ];
-  return `${[...lines, ...boardLines(boards)].join("\n")}\n`;
+  return `${[...lines, ...boardLines(boards), ...shopLines(shop)].join("\n")}\n`;
 }
 
 /** The leaderboards, as `world.config.yaml` wants them. */
@@ -93,6 +94,20 @@ export function boardLines(boards) {
       `  ${key}: { name: ${JSON.stringify(name)}, direction: ${direction} }`,
   );
   return lines.length > 0 ? ["leaderboards:", ...lines] : [];
+}
+
+/** The things for sale, as `world.config.yaml` wants them. That is where Spawn finds the price. */
+export function shopLines(shop) {
+  const lines = Object.entries(shop).map(([id, { name, price, once = true }]) => {
+    return `  ${id}: { name: ${JSON.stringify(name)}, price: ${price}${once ? ", once: true" : ""} }`;
+  });
+  return lines.length > 0 ? ["sell:", ...lines] : [];
+}
+
+/** The things whose names and prices a `world.config.yaml` does not have, written like those of `shopLines()`. */
+export function unsold(shop, config) {
+  const isThere = ([id, { price }]) => new RegExp(`^ +${id}:.*\\bprice: *${price}\\b`, "m").test(config);
+  return Object.fromEntries(Object.entries(shop).filter((thing) => !isThere(thing)));
 }
 
 export const DATABASE = `-- The best result of each player on each board.

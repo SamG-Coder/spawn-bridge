@@ -91,6 +91,8 @@ async function packHere(options, { query } = {}) {
   const settings = await settingsFor({ game: options.game, out: options.out ?? path.join(options.game, STAND) });
   // The stand knows the things of the bridge by their usual names, and keeps nothing for anybody.
   const here = { ...settings, things: THINGS, store: "folder", query: query ?? settings.query };
+  // That file belongs to the author, who writes it elsewhere: here it always says what the settings do.
+  if (!options.out) fs.rmSync(path.join(settings.out, "world.config.yaml"), { force: true });
   // Nobody else reads this folder, so there is no reason to say that its files are large.
   await pack(here);
   return here;

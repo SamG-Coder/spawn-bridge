@@ -88,6 +88,11 @@ function writeWorld(out, page, settings, say) {
     say("world.config.yaml was there already, and has no leaderboards. Add these lines to it:");
     say(world.boardLines(settings.boards).join("\n"));
   }
+  const unsold = world.shopLines(world.unsold(settings.shop, config));
+  if (unsold.length > 0) {
+    say("world.config.yaml was there already, and does not sell this for this price. Spawn goes by that file:");
+    say(unsold.join("\n"));
+  }
 }
 
 /** Addresses that lead out of the page's folder count from that folder, here as in `bridge/files/store.js`. */

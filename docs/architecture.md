@@ -43,7 +43,7 @@ Do not edit these files. The next run replaces them. Use [`overrides`](configura
 | `page/boxes/` | Turns styled elements into Spawn's boxes |
 | [`page/picture.js`](../bridge/page/picture.js) | Paints canvases behind the boxes |
 | `files/` | `fetch` |
-| `net/` | The room and the leaderboards |
+| `net/` | The room, the leaderboards and the shop |
 | `gpu/` | The card that listens, for WebGPU games |
 | `things/` | One small file for each property that lies on a thing of Spawn's |
 
