@@ -45,14 +45,13 @@ export const boards = () =>
     return [tone, tone * 0.72, tone * 0.47];
   });
 
-/** Stripes and squares of wool. */
+/** Stripes of wool, wide and narrow ones by turns. */
 export const rug = () =>
   painted((x, y) => {
-    const wool = 0.86 + 0.14 * chance(Math.floor(x * 256), Math.floor(y * 256), 5);
-    const [far, step] = [Math.max(Math.abs(x - 0.5), Math.abs(y - 0.5)) * 2, Math.floor(x * 16) + Math.floor(y * 16)];
-    const colours = [[0.56, 0.16, 0.13], [0.85, 0.76, 0.6], [0.16, 0.23, 0.33]];
-    const which = far > 0.9 ? 2 : far > 0.82 ? 1 : step % 2 === 0 ? 0 : (step >> 1) % 2 === 0 ? 2 : 0;
-    return colours[which].map((it) => it * wool);
+    const wool = 0.84 + 0.16 * chance(Math.floor(x * 256), Math.floor(y * 256), 5);
+    const [green, cream, ochre] = [[0.25, 0.36, 0.3], [0.82, 0.76, 0.64], [0.66, 0.46, 0.22]];
+    const stripes = [green, green, green, cream, ochre, cream, green, green, green, cream, cream, cream];
+    return stripes[Math.floor(x * stripes.length)].map((it) => it * wool);
   });
 
 /** Plaster that somebody has painted by hand. */
