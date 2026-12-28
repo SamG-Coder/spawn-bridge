@@ -27,6 +27,9 @@ Probably a typo. The message lists all settings.
 **`Spawn's tool is not there. Is spawn on the PATH?`**
 `store: "store"` needs Spawn's own command, signed in. Use `store: "folder"` as long as you only want to try.
 
+**`nothing was uploaded, because others could read this: …`**
+The files tell of you or of your computer. See [What tells of you](packer.md#what-tells-of-you).
+
 ## The game does not start
 
 **The page shows the text of an error.** That is the first thing that went wrong. The console has the whole of it.

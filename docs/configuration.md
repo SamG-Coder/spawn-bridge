@@ -34,6 +34,7 @@ It is a module, so it may compute things. A name that is no setting is an error,
 | [`styles`](#styles) | `[]` | More CSS, only for Spawn |
 | [`things`](#things) | `"bridge/things/"` | What the names of the bridge's things begin with |
 | [`keep`](#keep) | `[]` | Files that stay in the store as they were last time |
+| [`allow`](#allow) | `[]` | Words about you that everybody may read |
 | [`overrides`](#overrides) | | Files that replace those of the bridge |
 | [`options`](#options) | | A module with things for the bridge |
 
@@ -114,6 +115,17 @@ Files and folders among the assets that have not really changed. They keep the a
 bytes are different, so that nobody loads them again. This is for files that a build writes a little differently each
 time. Only means something with `store: "store"`. Take a name off the list when its file has changed.
 
+### allow
+
+The packer [looks for whatever tells of you](packer.md#what-tells-of-you), and uploads nothing if it finds something.
+What begins with one of the words in this list is let through, whether in large or small letters:
+
+```js
+allow: ["Orla Quillfeather", "/home/player/"]
+```
+
+A word has three letters or more. Allowing a name does not allow a folder or a mail address in which it occurs.
+
 ### overrides
 
 A folder that is laid over the finished game. A file in it takes the place of the one with the same name:
@@ -154,6 +166,7 @@ spawn-bridge init                 write spawn-bridge.config.js for the game in t
 spawn-bridge pack                 pack the game into the clone of your Spawn game
 spawn-bridge stand                pack it, and play it here without Spawn
 spawn-bridge try <scenario.js>    pack it, play a scenario in the browser and through the bridge, and compare
+spawn-bridge traces [folder]      look for traces of you and your computer in the game, or in any folder
 spawn-bridge help                 show this
 ```
 
@@ -164,6 +177,9 @@ spawn-bridge help                 show this
 | `--port <number>` | `4173` | Where the stand is to be found |
 | `--into <folder>` | `.spawn-bridge/pictures` | Where the pictures of a scenario go |
 | `--show` | | Let a scenario be watched |
+
+`traces` packs the game into `.spawn-bridge/stand`, looks through that and through your clone, and ends with the exit
+code 1 if it finds something. See [What tells of you](packer.md#what-tells-of-you).
 
 `try` ends with the exit code 1 when a picture differs too much or something went wrong, so it can be a step in your
 automated checks.

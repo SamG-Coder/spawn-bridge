@@ -4,8 +4,9 @@
 import fs from "node:fs";
 import path from "node:path";
 import { parseArgs } from "node:util";
-import { pack } from "../packer/pack.js";
+import { listed, pack } from "../packer/pack.js";
 import { readSettings, SETTINGS_FILE } from "../packer/settings.js";
+import { ownerOf, Search } from "../packer/traces.js";
 import { THINGS } from "../packer/world.js";
 import { play, readScenario } from "../testing/scenario.js";
 import { serveStand } from "../testing/stand/server.js";
@@ -16,6 +17,7 @@ const HELP = `spawn-bridge: runs web games on Spawn without rewriting them
   spawn-bridge pack                 pack the game into the clone of your Spawn game
   spawn-bridge stand                pack it, and play it here without Spawn
   spawn-bridge try <scenario.js>    pack it, play a scenario in the browser and through the bridge, and compare
+  spawn-bridge traces [folder]      look for traces of you and your computer in the game, or in any folder
   spawn-bridge help                 show this
 
 Options
@@ -55,7 +57,16 @@ const COMMANDS = {
 
   async pack(options) {
     const settings = await settingsFor(options);
-    report(await pack(settings, say), settings.out);
+    const packed = await pack(settings, say);
+    report(packed, settings.out);
+    warn([...packed.traces, ...searchFor(settings).commits(settings.out)]);
+  },
+
+  async traces(options, [folder]) {
+    const found = folder ? new Search(ownerOf(folder)).folder(folder) : await tracesOf(options);
+    if (found.length === 0) return say("no traces of you or your computer");
+    warn(found);
+    process.exitCode = 1;
   },
 
   async stand(options) {
@@ -92,8 +103,27 @@ async function packHere(options, { query } = {}) {
   // The stand knows the things of the bridge by their usual names, and keeps nothing for anybody.
   const here = { ...settings, things: THINGS, store: "folder", query: query ?? settings.query };
   // Nobody else reads this folder, so there is no reason to say that its files are large.
-  await pack(here);
-  return here;
+  const { traces } = await pack(here);
+  return { ...here, traces };
+}
+
+const searchFor = ({ allow, folder, out }) => new Search(ownerOf(folder, out), allow);
+
+/** What the game would tell on Spawn, and what its clone does as it is now. Packs it here to find out. */
+async function tracesOf(options) {
+  const [settings, { traces }] = [await settingsFor(options), await packHere({ game: options.game })];
+  if (!settings.out || !fs.existsSync(settings.out)) return traces;
+  const search = searchFor(settings);
+  // Without its old pieces: they are the files that have just been looked through.
+  const others = search.folder(settings.out, (name) => name.startsWith("files/"));
+  const known = new Set(traces.map(({ file }) => file));
+  return [...traces, ...others.filter(({ file }) => !known.has(file)), ...search.commits(settings.out)];
+}
+
+function warn(traces) {
+  if (traces.length === 0) return;
+  say(`others can read this about you or your computer, once it is on Spawn:\n${listed(traces)}`);
+  say('docs/packer.md, "What tells of you", says what to do about it');
 }
 
 function report({ scripts, files, bytes }, out) {

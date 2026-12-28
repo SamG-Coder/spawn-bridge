@@ -63,7 +63,8 @@ With `"store"`, `pack` calls `spawn upload` for every piece that is not there ye
 `.spawn-bridge/stored.txt` what has arrived. You can delete that file at any time: the packer then asks the store again.
 
 Uploaded files stay in the store of your game, and whoever knows their address can load them, as with every web page.
-**Never pack anything secret.**
+**Never pack anything secret.** The packer [looks for some of it](packer.md#what-tells-of-you), but it cannot know
+everything.
 
 ## Saving
 

@@ -1,6 +1,6 @@
 // Zip archives with a single file. The same bytes always make the same archive, whenever and wherever that happens.
 
-import { crc32, deflateRawSync } from "node:zlib";
+import { crc32, deflateRawSync, inflateRawSync } from "node:zlib";
 
 const NAME = Buffer.from("piece");
 /** The first day that a zip archive can say, in its own way of writing dates. */
@@ -36,4 +36,10 @@ export function zip(bytes) {
   end.writeUInt32LE(entry.length, 12);
   end.writeUInt32LE(head.length + packed.length, 16);
   return Buffer.concat([head, packed, entry, end]);
+}
+
+/** What is in an archive that `zip` has made. The bridge has a function of its own for this, in `files/store.js`. */
+export function unzip(archive) {
+  const start = 30 + NAME.length;
+  return inflateRawSync(archive.subarray(start, start + archive.readUInt32LE(18)));
 }
