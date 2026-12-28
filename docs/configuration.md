@@ -118,8 +118,8 @@ time. Only means something with `store: "store"`. Take a name off the list when 
 
 ### allow
 
-The packer [looks for whatever tells of you](packer.md#what-tells-of-you), and uploads nothing if it finds something.
-What begins with one of the words in this list is let through, whether in large or small letters:
+The packer [looks for whatever tells of you](packer.md#what-tells-of-you), and uploads nothing if it finds more than a
+name. What begins with one of the words in this list is let through, whether in large or small letters:
 
 ```js
 allow: ["Orla Quillfeather", "/home/player/"]

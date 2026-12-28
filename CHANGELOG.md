@@ -33,8 +33,8 @@ version may break things, and says so here.
 - Calling `preventDefault()` on `pointerup` or `pointercancel` no longer sends the next touch to the previous target.
 
 - **The packer looks for traces of you and your computer** before anything is uploaded: folders, names, the mail address
-  of git, keys and tokens. With `store: "store"` it stops if it finds some. `spawn-bridge traces` only looks, and the
-  setting `allow` lets words through. See [What tells of you](docs/packer.md#what-tells-of-you).
+  of git, keys and tokens. With `store: "store"` it stops if it finds more than a name. `spawn-bridge traces` only
+  looks, and the setting `allow` lets words through. See [What tells of you](docs/packer.md#what-tells-of-you).
 - The setting `bare: true` takes names, notes and tables for debuggers out of `.wasm` files.
 - **Pressed models and pictures**: `spawn-bridge press model.glb` makes a small file of meshes and textures, and
   `--reader` copies the scripts into the game that read it. See [Pressed models and pictures](docs/press.md).

@@ -131,7 +131,8 @@ of the game and through the folder for Spawn, and says where it has found one of
 - keys and tokens that can be told by their beginning, such as those of AWS, GitHub, Google, npm, OpenAI, Slack and
   Stripe, private keys, and passwords in addresses
 
-With `store: "store"` nothing is uploaded then. With `"folder"` you still have it in your hands: do not `git push`.
+With `store: "store"` nothing is uploaded then. Names are the exception: they are only said, because many makers want
+theirs in the game. With `"folder"` you still have it in your hands: do not `git push`.
 
 ```text
   game_bg.wasm, byte 103412: the folder of a user, "C:\Us…", and 41 more

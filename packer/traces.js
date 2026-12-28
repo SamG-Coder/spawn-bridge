@@ -117,7 +117,8 @@ function kindsFor({ names = {}, computer = "", mails = [], folders = [] }) {
   return { text, script, numbers };
 }
 
-const isName = (what) => what.startsWith("the name");
+/** Whether it is only a name. Makers often want theirs to be read, so it is worth a word, and no reason to stop. */
+export const isName = (what) => what.startsWith("the name");
 
 /** Enough to know it again, and too little to use it. */
 const shown = (found) => `${found.slice(0, Math.min(4, Math.ceil(found.length / 4)))}…`;

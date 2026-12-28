@@ -9,7 +9,7 @@ import { test } from "node:test";
 import { pack as packFiles, written } from "../../packer/archives.js";
 import { pack } from "../../packer/pack.js";
 import { complete } from "../../packer/settings.js";
-import { Search, sentence } from "../../packer/traces.js";
+import { isName, Search, sentence } from "../../packer/traces.js";
 
 const OWNER = {
   names: { "the name in git's settings": ["Orla Quillfeather"], "the name of the user": ["quillfeather"] },
@@ -128,6 +128,13 @@ test("the packer says what it has found, and uploads nothing then", async (t) =>
   assert.deepEqual(traces.map(({ file }) => file).sort(), ["a.txt", "game/main.js"]);
   await assert.rejects(pack({ ...settings, store: "store" }), /nothing was uploaded[^]*a\.txt, line 1/);
   assert.ok(!fs.existsSync(path.join(game, ".spawn-bridge/stored.txt")));
+});
+
+test("a name alone is no reason to stop, as in \"made by\"", () => {
+  const whats = (text) => search.file("a.txt", text).map(({ what }) => [what, isName(what)]);
+  assert.deepEqual(whats("Made by Orla Quillfeather"), [["the name in git's settings", true]]);
+  assert.deepEqual(whats(OWNER.mails[0]), [["the mail address in git's settings", false]]);
+  assert.deepEqual(whats("/home/pim/a.txt"), [["the folder of a user", false]]);
 });
 
 test("commits tell who made them", (t) => {

@@ -10,7 +10,7 @@ import { filesIn, Folder } from "./folder.js";
 import { gather } from "./modules.js";
 import { readPage } from "./page.js";
 import { readStyles } from "./styles.js";
-import { ownerOf, Search, sentence } from "./traces.js";
+import { isName, ownerOf, Search, sentence } from "./traces.js";
 import * as world from "./world.js";
 
 const BRIDGE = fileURLToPath(new URL("../bridge", import.meta.url));
@@ -22,7 +22,7 @@ const HEAVY = 4 * 2 ** 20;
 /**
  * Packs the game that `settings` describes (see `settings.js`) into the folder `settings.out`. `say(words)` hears what
  * is worth knowing on the way. Returns what has been packed, in numbers, and the `traces` of you and your computer that
- * are in it. With such traces nothing is uploaded.
+ * are in it. With such traces nothing is uploaded, unless they are only names.
  */
 export async function pack(settings, say = () => {}) {
   if (!settings.out) throw new Error('say in "out" where the clone of your Spawn game is');
@@ -66,7 +66,8 @@ export async function pack(settings, say = () => {}) {
   const bytes = [...archives.values()].reduce((sum, { length }) => sum + length, 0);
   const traces = tracesIn(settings, named);
   if (settings.store === "store") {
-    if (traces.length > 0) throw new Error(`nothing was uploaded, because others could read this:\n${listed(traces)}`);
+    const grave = traces.filter(({ what }) => !isName(what));
+    if (grave.length > 0) throw new Error(`nothing was uploaded, because others could read this:\n${listed(grave)}`);
     await upload(archives, settings.out, path.join(settings.folder, ".spawn-bridge", "stored.txt"), say);
   } else if (bytes > HEAVY) {
     const size = (bytes / 2 ** 20).toFixed(1);
