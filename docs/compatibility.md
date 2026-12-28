@@ -97,7 +97,8 @@ elements.
 | `AudioContext` | the browser's own |
 | `fullscreen`, pointer lock | yes: see [Input](input.md#filling-the-display-and-catching-the-mouse) |
 | `alert`, `confirm`, `prompt`, `history`, `open` | no |
-| `WebSocket`, `XMLHttpRequest`, `Worker`, `indexedDB`, `FileReader` | no |
+| `Worker` | with `{ type: "module" }`, and only as [described here](packer.md#workers) |
+| `WebSocket`, `XMLHttpRequest`, `indexedDB`, `FileReader` | no |
 
 Whatever is not about a page, such as `Map`, `Intl`, `TextDecoder` or `Uint8Array`, comes from Spawn's engine.
 

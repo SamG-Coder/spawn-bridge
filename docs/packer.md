@@ -95,6 +95,21 @@ export async function prepare() {
 }
 ```
 
+## Workers
+
+Spawn's server only finds the script of a worker whose whole name stands in the call. The packer writes it there, if
+your script begins the worker in one of these ways:
+
+```js
+new Worker(new URL("./sums.js", import.meta.url), { type: "module" });
+new Worker("sums.js", { type: "module" });
+```
+
+The first is seen from the script, the second from the folder of the page, as in every browser. What it imports is
+followed. All of it goes into the folder `workers`, as it is: nothing stands in for the browser there. So a worker cannot
+`fetch` the files of the game. Let the page load them, and hand the worker their bytes. A name that is put together
+while the game runs cannot be found, and such a worker does not begin.
+
 ## Files
 
 See [Files](files.md) for where they end up. Pieces are named after what is in them, so the same file always has the

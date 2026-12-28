@@ -36,6 +36,8 @@ version may break things, and says so here.
   of git, keys and tokens. With `store: "store"` it stops if it finds some. `spawn-bridge traces` only looks, and the
   setting `allow` lets words through. See [What tells of you](docs/packer.md#what-tells-of-you).
 - The setting `bare: true` takes names, notes and tables for debuggers out of `.wasm` files.
+- **Workers**: `new Worker(new URL("./sums.js", import.meta.url), { type: "module" })` works. See
+  [Workers](docs/packer.md#workers).
 
 ## 0.1.0
 

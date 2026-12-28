@@ -3,6 +3,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { WORKERS } from "./adapt.js";
 import { listingModule, pack as packFiles, readListing, upload, written } from "./archives.js";
 import { bare, isWasm } from "./bare.js";
 import { filesIn, Folder } from "./folder.js";
@@ -28,7 +29,7 @@ export async function pack(settings, say = () => {}) {
   const root = path.dirname(settings.page);
   const load = (name) => loadFrom(root, name);
   const page = readPage(path.basename(settings.page), load);
-  const { scripts, files } = gather(
+  const { scripts, workers, files } = gather(
     page.entries,
     (name) => page.inline.get(name) ?? load(name).toString("utf8"),
     page.imports,
@@ -51,6 +52,7 @@ export async function pack(settings, say = () => {}) {
   // Whoever passes the bridge on has to pass on its licence.
   out.write("bridge/LICENSE.txt", read(LICENCE));
   for (const [name, text] of scripts) out.write(`game/${name}`, text);
+  for (const [name, text] of workers) out.write(`${WORKERS}${name}`, text);
   out.write("bridge/content.js", world.contentScript({ ...page, styles, query: settings.query }));
   out.write("bridge/files/listing.js", listingModule(listing));
   if (settings.store === "folder") for (const [address, archive] of archives) out.write(address, written(archive));
