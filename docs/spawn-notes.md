@@ -19,6 +19,13 @@ What we have found out while bringing games to Spawn, and what the bridge does a
 - **Notes such as "… is a value at the top of the file" are harmless** here. The engine says that such a value is not
   shared with other players, and the bridge does not want it to be.
 - Names in shaders and names of files share one space. The bridge's own begin with `bridge`.
+- **Not there** (December 2026): `fetch`, `MessageChannel`, `requestIdleCallback`, `indexedDB`, `caches`, `ImageDecoder`,
+  `CompressionStream`. To wait for a moment, a script has only `setTimeout`.
+- **Timers of a page that nobody sees come about once a second**, as in every browser. Work that is cut into pieces with
+  a timer between them then takes minutes. Do not take such a gap for a slow picture.
+- `performance.now()` stands still while a script runs. `Date.now()` goes on, so measure your own work with that.
+- Only `console.error` leaves the frame of the game. `log`, `info` and `warn` do not.
+- `gpu`'s limits, files and stored values answer when the player's thing is there, about a second after the scripts.
 
 ## Files
 
@@ -73,6 +80,32 @@ For those who bring a [renderer](webgpu.md).
 - A shader sees only as much of a buffer as the card allows, and nobody says so: 128 MB on many phones.
 - `gpu.readBuffer` does not fail. When memory is short, it returns nothing, or what was there before.
 - There are no cube textures.
+- **About eight shaders are made at a time** (seen in December 2026), in the order in which passes first ask: when
+  `times` is above 0 for the first time and all that the pass reads is there. Passes that share a target are made
+  together, as soon as one of them runs. Nothing is kept until the next visit. `bridge/gpu/order.js` makes use of it.
+- **What is told in one picture only can be lost**, because pictures are left out. Say a cut of the camera or a change of
+  the light in three pictures, and keep on the card what has to add up exactly.
+- **`gpu.readBuffer(array)` writes the answer into that very array.** So keep nothing of your own in it, do not compare
+  the answer with it, and do not send it back: what stands there is what the card said last.
+- `gpu.writeBuffer(array, start, count, other)` takes `other` away, and its memory with it. Give it a copy if you still
+  need it. A view into a larger array leaves the larger one whole.
+- **8 storage buffers** may be a shader's own. `limits` says 9, and the ninth is refused. 13 uniforms and 36 textures
+  were tried and work.
+- The targets of a pass may have 32 bytes for a pixel together: two of `rgba32uint`, and three are refused. `rgba8unorm`
+  counts for 8.
+- **A texture with a `source` is bound as one of floats that can be filtered**, whatever its format says. So nothing can
+  read one of `r32float`, `rg32float`, `rgba32float` or of whole numbers. Put such numbers into a buffer.
+- **An empty `source` has to have no byte at all.** With a single one the engine waits for the others for ever, and
+  leaves out every pass that reads the texture.
+- Compressed formats are refused in `textures`. Declare an empty 2D array of `rgba8unorm`. In `on("gpu")`, if
+  `gpu.features` has the compression, set `size`, `format`, `mipLevelCount` and a new empty `source`, and fill it with
+  `gpu.writeTexture(texture.source, …)`. BC5 and BC7 worked like that.
+- We have not found a way for a compute pass to write into a texture. Write into a buffer, or draw with a pass.
+- The engine clears a depth to 1, so nearer has to be less.
+- Subgroups and `f16` compile and run where the card has them. `float32-filterable` is not there.
+- **WGSL is taken from every file in the folder**, also from files that nothing imports. If two have a function of the
+  same name, one of them wins, and nobody says which. `npx spawn-bridge card files.js --check` finds that, and most of
+  the above: see [the card](testing.md#the-card).
 - Copies are kept of what is written to buffers and textures, for clips of the last half minute. With large data that
   takes a lot of memory. A texture whose `source` is a `DataView` is left out.
 - iPhones and iPads close a page that wants too much memory, in every browser, and load it again a few times. A game that
@@ -82,6 +115,9 @@ For those who bring a [renderer](webgpu.md).
 ## Threads
 
 - `new Worker("file.js", { type: "module" })` works. The path counts from the game's folder.
+- The path has to stand in the call itself. A constant in its place is refused.
+- **Now and then the server refuses the file of a worker with the error 400** (seen in a preview in December 2026). The
+  worker then only sends `error`. Have a way to do its work without it, and start another one a little later.
 - A `WebAssembly.Module` does not get through `postMessage`, and nobody says so: the message is just never heard. Send the
   bytes of the code, and compile them in the thread.
 
