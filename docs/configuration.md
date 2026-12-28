@@ -30,6 +30,7 @@ It is a module, so it may compute things. A name that is no setting is an error,
 | [`players`](#players) | `8` | How many people fit into a room |
 | [`boards`](#boards) | `{}` | Leaderboards |
 | [`shop`](#shop) | `{}` | Things for sale |
+| [`notFor`](#notfor) | `{}` | What players read on devices that cannot play the game |
 | [`three`](three.md#turning-it-on) | `false` | `true`, or an object with sizes, if the game draws with Three.js |
 | [`query`](#query) | `""` | The end of the page's address |
 | [`styles`](#styles) | `[]` | More CSS, only for Spawn |
@@ -106,6 +107,17 @@ shop: {
 `name` is what players read, `price` a whole number of Spoins. With `once: false` somebody can buy it more than once.
 See [Things for sale](shop.md).
 
+### notFor
+
+A sentence for each kind of device on which your game cannot be played: `phone`, `tablet` or `computer`.
+
+```js
+notFor: { phone: "This game needs a keyboard. Please open it on a computer." }
+```
+
+Players there read it in place of the page, and nothing of the game is loaded. See
+[which device it is](input.md#which-device-it-is) for how the bridge tells them apart.
+
 ### query
 
 What the game finds in `location.search`, for games that know words such as `?quality=low`.
@@ -159,7 +171,7 @@ export default {
 | Option | |
 | --- | --- |
 | `farewell` | The text after a crash. Empty if your page tells players itself |
-| `prepare()` | Awaited before the scripts of the game run |
+| `prepare()` | Awaited before the scripts of the game run. If it throws an error, players read its message instead |
 | `card` | The graphics card for WebGPU: see [WebGPU](webgpu.md) |
 | `decode(picture, …)` | Takes the place of `createImageBitmap` |
 | `isBusy()` | Says that the engine is not ready yet for what the game has drawn. The page stands still until it is |

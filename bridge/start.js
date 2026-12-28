@@ -26,6 +26,7 @@ const player = new Player({
  * - `content` is the page: `{ body, styles, outermost, query }`, taken from the game's own by the packer.
  * - `run()` loads and starts the game's own code. It is called once there is a player.
  * - `prepare()` is awaited before that, for games that have to load something for their card.
+ * - `notFor` has a sentence for each kind of device that cannot play the game: see `page/browser/device.js`.
  * - `three` is what draws the scenes of Three.js, if the game has any.
  * - `goods` are the things for sale, if there are any: see `net/shop.js`.
  * - Everything else goes to `page.open()`: `card`, `decode`, `isBusy` and `farewell`.
@@ -33,19 +34,22 @@ const player = new Player({
  * The game finds the room and the leaderboards in `window.host`, as `room` and `boards`, and `three` and `shop` if they
  * are there. In a browser there is no such thing, which is how a game can tell.
  */
-export function start({ content, run, prepare = () => {}, three, goods, ...options }) {
+export function start({ content, run, prepare = () => {}, notFor = {}, three, goods, ...options }) {
   const shop = goods && openShop(goods);
   window.host = { room: people.together, boards: results.boards, ...(three && { three }), ...(shop && { shop }) };
   page.open({ ...content, fetch, ...options });
   // Where it stands does not matter: the page is drawn flat onto the display.
   spawn({ camera: 1, at: [1, 0, 0, 0], rotation: [0, 0, 0], "bridge/things/eye": true });
-  on("frame", (now) => frame(now, prepare, run));
+  const words = notFor[window.device.kind];
+  // Nothing of the game is loaded where nobody can play it.
+  const begin = () => (words ? page.sayInstead(words) : Promise.resolve().then(prepare).then(run).then(page.arrived));
+  on("frame", (now) => frame(now, begin));
 }
 
 /** The version that runs here. */
 let running = null;
 
-function frame(now, prepare, run) {
+function frame(now, begin) {
   if (running !== null && running !== version) {
     // Spawn exchanges single files under a running game, but this one is only whole with all of them: it starts anew.
     running = version;
@@ -55,5 +59,5 @@ function frame(now, prepare, run) {
   page.turn(now, { canvas });
   if (running !== null) return;
   running = version;
-  Promise.resolve().then(prepare).then(run).then(page.arrived).catch(page.giveUp);
+  Promise.resolve().then(begin).catch(page.giveUp);
 }

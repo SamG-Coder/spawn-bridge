@@ -169,6 +169,7 @@ with an empty profile, which is deleted in the end, so it never touches your own
 | `wait(milliseconds)` | Waits |
 | `until(script, patience)` | Waits until a script on the page returns something true |
 | `evaluate(script, { frame })` | Runs a script on the page, or in a frame from another address |
+| `refuse(part, { times, status })` | Answers requests with `part` in the address with an error (400) a few times (2), then lets them through |
 | `resize({ width, height, scale })` | Changes the display |
 | `screenshot(file)` | Returns a PNG, and writes it if you name a file |
 | `errors`, `messages` | What went wrong, and what else was written to the console |

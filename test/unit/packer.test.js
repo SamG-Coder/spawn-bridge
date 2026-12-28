@@ -180,6 +180,13 @@ test("things for sale are written where Spawn finds them, and the author hears o
   }
 });
 
+test("a sentence for devices that cannot play goes to where the game begins", async (t) => {
+  const [game, out] = [folderWith(t, GAME), folderWith(t)];
+  await pack(complete({ out, notFor: { phone: 'Not on a "phone".' } }, game));
+  assert.match(read(out, "boot.js"), /^ {2}notFor: \{"phone":"Not on a \\"phone\\"\."\},$/m);
+  assert.throws(() => complete({ notFor: { watch: "No." } }, game), /"notFor" has to be/);
+});
+
 test("overrides win over the bridge", async (t) => {
   const [game, out] = [folderWith(t, { ...GAME, "over/bridge/page/picture.js": "// ours\n" }), folderWith(t)];
   await pack(complete({ out, overrides: "over" }, game));

@@ -6,7 +6,7 @@ const HEAD = "Written by the packer of spawn-bridge. Do not edit";
 export const THINGS = "bridge/things/";
 
 /** The script that Spawn runs first. */
-export function bootScript({ entries, players, options, three, shop }) {
+export function bootScript({ entries, players, options, three, shop, notFor }) {
   const load = (name) => `    await (await late(() => import(${JSON.stringify(`./game/${name}`)}))).ready;\n`;
   const run = entries.map(load).join("");
   return [
@@ -23,6 +23,7 @@ export function bootScript({ entries, players, options, three, shop }) {
     "start({",
     "  content,",
     ...(three ? ["  isBusy,", "  three,"] : []),
+    ...(Object.keys(notFor).length > 0 ? [`  notFor: ${JSON.stringify(notFor)},`] : []),
     ...(Object.keys(shop).length > 0 ? [`  goods: ${JSON.stringify(shop)},`] : []),
     ...(options ? ["  ...options,"] : []),
     "  async run() {",

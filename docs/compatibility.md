@@ -129,7 +129,7 @@ SDL in Emscripten uses it by itself.
   too long it is up to 0.2 seconds, and slowly less again.
 - `inputBuffer` is always silent, so effects and microphones do not work this way.
 - While the page is hidden there are no frames, and so no sound either. Browsers would go on.
-- `AudioWorklet` is not there: its scripts would have to run beside the sound, where Spawn lets nothing of a game in.
+- `AudioWorklet` is not supported. We have not tried whether Spawn lets a game load one.
 
 A game on Spawn plays its sound in blocks like these. The method itself has only been tried in the stand.
 

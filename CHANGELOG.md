@@ -42,6 +42,10 @@ version may break things, and says so here.
 - Names of players are one line of plain text, without signs that turn around what follows them.
 - **Sound that a game makes itself**, sample by sample, works with `createScriptProcessor()`: emulators, synthesizers and
   programs in WebAssembly. See [Compatibility](docs/compatibility.md#sound).
+- `notFor` in the settings is a sentence for phones, tablets or computers on which a game cannot be played. Nothing of
+  the game is loaded there.
+- Files that arrive damaged are asked for again. A file in the game's folder that Spawn refuses once, and then never
+  sends, ends in an error the game can tell of, not in waiting for ever.
 - Calling `preventDefault()` on `pointerup` or `pointercancel` no longer sends the next touch to the previous target.
 
 ## 0.1.0

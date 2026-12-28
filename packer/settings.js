@@ -34,6 +34,10 @@ const isShop = (value) =>
   typeof value === "object" &&
   Object.entries(value).every(([id, thing]) => /^[a-z][\w-]*$/i.test(id) && isThing(thing));
 
+const isRefusal = (value) =>
+  typeof value === "object" &&
+  Object.entries(value).every(([kind, words]) => ["phone", "tablet", "computer"].includes(kind) && isText(words));
+
 /** Every setting: what it is without being said, what it has to be, and how to say so. */
 const SETTINGS = {
   page: { otherwise: "index.html", check: isText, wants: "the name of an HTML file" },
@@ -71,6 +75,7 @@ const SETTINGS = {
     check: (value) => typeof value === "object" && value !== null && !Array.isArray(value),
     wants: "an object such as { wins: { name: \"Wins\" } }",
   },
+  notFor: { otherwise: {}, check: isRefusal, wants: 'an object such as { phone: "Please play this on a computer." }' },
   shop: { otherwise: {}, check: isShop, wants: 'an object such as { hat: { name: "Straw hat", price: 20 } }' },
 };
 

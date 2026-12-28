@@ -141,7 +141,8 @@ const NOTE =
   "position: fixed; inset: 0; z-index: 9999; display: grid; place-items: center; padding: 24px; margin: 0; " +
   "background: #10161a; color: #f1ebdd; font-family: sans-serif; font-size: 18px; text-align: center;";
 
-function sayInstead(words) {
+/** Puts a sentence in the place of the page. */
+export function sayInstead(words) {
   const { document } = window;
   const note = document.createElement("p");
   note.setAttribute("style", NOTE);

@@ -31,6 +31,51 @@ that is not listed there.
 
 Games on Spawn have no connection to servers of their own through the bridge.
 
+## Loading many files, and saying how far it is
+
+Load files at the same time, and count their bytes as they arrive. This works in browsers and on Spawn alike:
+
+```js
+/** `tell(done, total)` hears of the bytes whenever some have arrived. */
+async function loadAll(addresses, tell) {
+  const answers = await Promise.all(addresses.map((address) => fetch(address)));
+  const total = answers.reduce((sum, { headers }) => sum + Number(headers.get("content-length")), 0);
+  let done = 0;
+  const loadOne = async ({ body }) => {
+    const parts = [];
+    const reader = body.getReader();
+    for (let part = await reader.read(); !part.done; part = await reader.read()) {
+      parts.push(part.value);
+      tell((done += part.value.length), total);
+    }
+    return new Blob(parts);
+  };
+  return Promise.all(answers.map(loadOne));
+}
+```
+
+The bytes are those of your files, not of the archives they travel in. A browser counts packed bytes if your server
+compresses them, so do not wait for `done` to be `total`.
+
+**When a piece does not arrive**, or arrives damaged, the bridge asks for it again, up to five times within half a
+minute. Then reading fails with an error. Catch it and tell the player: nobody else does. In the folder of the game a
+piece that was refused once may never come at all on Spawn, so there the error comes after 20 seconds in which nothing
+else has arrived either.
+
+## Devices that cannot play
+
+If a game cannot be played on a phone, [`notFor`](configuration.md#notfor) says so there before anything is loaded. For
+everything else that a game needs, throw an error in `prepare()` of the [options](configuration.md#options). Players
+read its message:
+
+```js
+export default {
+  async prepare() {
+    if (!gpu.features.has("shader-f16")) throw new Error("This game needs a newer graphics card.");
+  },
+};
+```
+
 ## WebAssembly
 
 `fetch` and `WebAssembly.instantiate` work. `instantiateStreaming` needs a real answer of the browser, so the packer
