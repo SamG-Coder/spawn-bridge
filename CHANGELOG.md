@@ -40,6 +40,8 @@ version may break things, and says so here.
 - **Private rooms**: `room.goPrivate()`, `room.isPrivate()`, `room.isInvited()` and `room.leave()`. Not tried on Spawn yet.
   See [Multiplayer](docs/multiplayer.md#a-place-of-ones-own).
 - Names of players are one line of plain text, without signs that turn around what follows them.
+- **Sound that a game makes itself**, sample by sample, works with `createScriptProcessor()`: emulators, synthesizers and
+  programs in WebAssembly. See [Compatibility](docs/compatibility.md#sound).
 - Calling `preventDefault()` on `pointerup` or `pointercancel` no longer sends the next touch to the previous target.
 
 ## 0.1.0
