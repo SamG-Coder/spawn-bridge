@@ -46,6 +46,8 @@ version may break things, and says so here.
   the game is loaded there.
 - Files that arrive damaged are asked for again. A file in the game's folder that Spawn refuses once, and then never
   sends, ends in an error the game can tell of, not in waiting for ever.
+- **`spawn-bridge try --against <folder>`** compares a game with an earlier version of it instead of the browser.
+- Scenarios can have files refused at first (`refuses`, `page.refuse()`), to see that a game goes on.
 - Calling `preventDefault()` on `pointerup` or `pointercancel` no longer sends the next touch to the previous target.
 
 ## 0.1.0

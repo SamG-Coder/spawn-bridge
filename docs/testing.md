@@ -90,6 +90,7 @@ For each display there is one picture with every shot three times: the browser, 
 | `tolerance` | `0.02` | The share of pixels that may differ |
 | `language` | `"en-US"` | What the browser asks for |
 | `players` | `1` | How many people play, at most 8 |
+| `refuses` | `{}` | Files that the server refuses at first, and how often: see [below](#a-server-that-refuses-files) |
 
 `shot(name, page)` takes a picture, of the first player if you do not say. Errors on the page, and whatever it writes
 with `console.error`, count as trouble.
@@ -113,6 +114,38 @@ export default {
   },
 };
 ```
+
+### Two versions of a game
+
+After a change to a game that runs on Spawn already, the question is what looks different from before. Every `stand` and
+`try` packs into `.spawn-bridge/stand`. Copy that folder before the change, and compare with it afterwards:
+
+```sh
+npx spawn-bridge try scenario.js
+cp -r .spawn-bridge/stand .spawn-bridge/before
+# … change something …
+npx spawn-bridge try scenario.js --against .spawn-bridge/before
+```
+
+Both then play in the stand, side by side. Each `shot(name)` is one moment, and the picture shows it before, after, and
+what differs. `place` is `"bridge"` in both. This also works for a new version of the bridge.
+
+### A server that refuses files
+
+Now and then a server answers with an error, and Spawn's does so mostly right after an update. Does your game go on?
+
+```js
+export default {
+  refuses: { "levels/1.json": 2, "game/main.js": 1 },
+  async run({ page }) {
+    await page.find("Level 1");
+  },
+};
+```
+
+The first two times the file is answered with the error 400, and the script once. Then both arrive. Names are those of
+your game. Through the bridge it is the first piece of the file that is refused. The bridge asks again by itself, a
+browser does not: there it is your game that has to. `page.refuse()` does the same in the middle of a scenario.
 
 ### In automated checks
 

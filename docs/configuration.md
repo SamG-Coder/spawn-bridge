@@ -192,6 +192,7 @@ spawn-bridge help                 show this
 | `--out <folder>` | | Pack into this folder, whatever the settings say |
 | `--port <number>` | `4173` | Where the stand is to be found |
 | `--into <folder>` | `.spawn-bridge/pictures` | Where the pictures of a scenario go |
+| `--against <folder>` | | Compare a scenario with a game that was [packed there before](testing.md#two-versions-of-a-game) |
 | `--show` | | Let a scenario be watched |
 
 `try` ends with the exit code 1 when a picture differs too much or something went wrong, so it can be a step in your
