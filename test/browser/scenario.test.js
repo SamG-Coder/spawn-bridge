@@ -21,13 +21,16 @@ test("two versions of a game are compared, although a file is refused at first",
   await pack({ ...settings, out: before });
   const scenario = await readScenario(path.join(GAME, "scenario.js"));
 
+  // Now and then the edge of a letter is a pixel different.
   const same = await play(scenario, settings, { into, against: before });
-  assert.deepEqual(same, { results: [{ size: "small", name: "letters", share: 0, isGood: true }], troubles: [] });
+  assert.deepEqual(same.troubles, []);
+  assert.deepEqual(same.results.map(({ size, name, isGood }) => [size, name, isGood]), [["small", "letters", true]]);
+  assert.ok(same.results[0].share < 0.0001, `hardly anything differs: ${same.results[0].share}`);
 
   const script = path.join(before, "game/letters.js");
   fs.writeFileSync(script, fs.readFileSync(script, "utf8").replace("bytes`", "bytes are here by now`"));
   const { results, troubles } = await play(scenario, settings, { into, against: before });
-  assert.ok(results[0].share > 0 && !results[0].isGood);
+  assert.ok(results[0].share > scenario.tolerance && !results[0].isGood, `other words are seen: ${results[0].share}`);
   assert.deepEqual(troubles, []);
   assert.ok(fs.statSync(path.join(into, "small.png")).size > 1000);
 

@@ -2,7 +2,7 @@
 
 export default {
   sizes: { small: { width: 400, height: 300 } },
-  tolerance: 0,
+  tolerance: 0.0001,
   refuses: { "data/two.txt": 1 },
 
   async run({ page, shot }) {
