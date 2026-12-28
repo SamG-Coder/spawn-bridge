@@ -5,6 +5,7 @@ import { Listening } from "../dom/events.js";
 import { getGamepads } from "../input/pads.js";
 import { computed } from "../style/computed.js";
 import { clock } from "./clock.js";
+import { device, platform, userAgent } from "./device.js";
 import { screen } from "./screen.js";
 import { localStorage, sessionStorage } from "./storage.js";
 import { attempt, cancelAnimationFrame, queueTask, requestAnimationFrame } from "./tasks.js";
@@ -19,10 +20,9 @@ const navigator = {
   language,
   languages: [language],
   onLine: true,
-  /** As much as a pointer tells: whether there may be fingers. */
-  get maxTouchPoints() {
-    return matchMedia("(pointer: coarse)").matches ? 5 : 0;
-  },
+  platform,
+  userAgent,
+  maxTouchPoints: device.fingers,
   /** Phones shake where they can. Spawn does not let games ask for it. */
   vibrate: () => false,
 };
@@ -40,6 +40,8 @@ export class Window extends Listening {
     reload: () => room.rejoin(),
   };
   navigator = navigator;
+  /** Not in any browser: what kind of device this is, see `device.js`. */
+  device = device;
   innerWidth = 0;
   innerHeight = 0;
   performance = { now: clock.present, timeOrigin: 0, mark() {}, measure() {} };

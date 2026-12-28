@@ -16,6 +16,22 @@ They carry `clientX`, `clientY`, `movementX`, `movementY`, `button`, `buttons`, 
 - **There are no `touchstart` and `touchmove` events.** Use pointer events, which cover the mouse as well.
 - `document.elementFromPoint()` is not there. `event.target` is.
 
+## Which device it is
+
+Spawn hides the name of the browser, so `navigator.userAgent` is made up, and `matchMedia("(pointer: coarse)")` answers
+only a moment after the start. `window.device` knows from the first line of your code on:
+
+| `device.` | |
+| --- | --- |
+| `kind` | `"phone"`, `"tablet"` or `"computer"` |
+| `maker` | `"apple"`, `"android"`, `"windows"`, `"linux"` or `"unknown"` |
+| `isHandheld` | whether it is a phone or a tablet |
+| `fingers` | how many fingers the display can feel. Many computers can as well |
+| `isApp` | whether it runs as an installed app instead of in a tab. The answer comes a moment after the start |
+
+An iPad calls itself a Mac, and is told apart by its fingers. There is no way to find out whether the page is in Spawn's
+own app for phones. In a plain browser there is no `window.device`: write `window.device?.isHandheld`.
+
 ## Lists that scroll
 
 An element with `overflow: auto` or `scroll` moves with the wheel and under a finger. When a finger begins to move a

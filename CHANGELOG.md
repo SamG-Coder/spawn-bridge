@@ -22,6 +22,14 @@ version may break things, and says so here.
 - Fixed: nothing on the page could be clicked when the body had `overflow: hidden` and everything in it was fixed or
   absolute. The body then has no height, and hid it all from the mouse.
 - Fixed: a canvas without a size in CSS covered the whole display. It now is as large as its `width` and `height`.
+- `window.device` tells phones, tablets and computers apart, who made them, and whether the game is an installed app.
+  `navigator` has a `platform`, a `userAgent` and the real `maxTouchPoints`. See [Player input](docs/input.md).
+- Fixed: large pictures of Three.js games took so long to prepare that Spawn stopped the game on some iPads. It takes a
+  fraction of the time now, and many pictures are spread over several frames.
+- Fixed: over a slow line a page with a grid stayed dark until most of the game had arrived.
+- Fixed: a game stayed an empty screen if Spawn's server answered with an error when it was asked for the game's script.
+  The page now starts anew by itself. See `bridge/files/late.js`.
+- Files that do not arrive are asked for five times within half a minute, instead of three times within six seconds.
 - Calling `preventDefault()` on `pointerup` or `pointercancel` no longer sends the next touch to the previous target.
 
 ## 0.1.0

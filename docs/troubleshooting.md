@@ -88,9 +88,9 @@ Spawn you need two accounts.
 **A script of the game throws an error while it loads, and nobody says so.** In the stand, players read the error. On
 Spawn we have seen the engine keep it to itself: the page appears, but nothing on it works. So look at the stand first.
 
-**The screen stays empty after packing.** We have seen this once in a private preview, with the error 400 for a script,
-right after new files had arrived there. We could not make it happen again. Wait until `spawn preview` says `ready`, and
-reload the page.
+**The page starts anew a second or two after it has appeared.** Spawn's server answered with the error 400 when it was
+asked for the game's script, and the bridge has joined the room again. This happens now and then, mostly right after an
+update. If it goes on, look at the errors in the browser's console.
 
 If you find something that only happens there, please
 [tell us](https://github.com/SamG-Coder/spawn-bridge/issues). It belongs in the [notes](spawn-notes.md).

@@ -16,12 +16,33 @@ export const textures = { threeColors: empty("rgba8unorm-srgb"), threeValues: em
 
 const LEVELS = Math.log2(SIDE) + 1;
 
+/** Milliseconds of a frame after which no further picture is begun. Spawn stops whoever takes too long. */
+const LONG = 40;
+let since = 0;
+
+/** Sends whatever pictures are new: many of them take several frames. */
+export function send() {
+  since = Date.now();
+  colors.send();
+  values.send();
+}
+
+/** Whether all pictures that the game has are where the shaders look for them. */
+export const areThere = () => colors.isFinished && values.isFinished;
+
+// The game stands still until all of them are there, so nobody else goes on with it.
+on("frame", () => {
+  if (!areThere()) send();
+});
+
 class Shelf {
   /** The layer of each texture, and the version of it that lies there. */
   #known = new Map();
   #room = 0;
   /** Whether the array has to be made anew. The engine only looks again when its source is of another type. */
   #isClosing = false;
+  /** Whether everything that has arrived was sent. */
+  isFinished = true;
 
   constructor(array, isColor) {
     this.array = array;
@@ -43,6 +64,7 @@ class Shelf {
 
   /** Sends what is new. */
   send() {
+    this.isFinished = false;
     const layers = Math.max(-1, ...[...this.#known.values()].map(({ layer }) => layer)) + 1;
     if (layers > this.#room && this.#room > 0 && !this.#isClosing) {
       // For this frame there are no pictures. The next one has them all, and more room.
@@ -60,6 +82,7 @@ class Shelf {
     }
     for (const [texture, known] of this.#known) {
       if (known.version === texture.version) continue;
+      if (Date.now() - since > LONG) return;
       const levels = read(texture, this.isColor);
       if (!levels) continue;
       known.version = texture.version;
@@ -68,6 +91,7 @@ class Shelf {
         gpu.writeTexture(this.array.source, [0, 0, known.layer, level], [side, side, 1], bytes);
       });
     }
+    this.isFinished = true;
   }
 }
 

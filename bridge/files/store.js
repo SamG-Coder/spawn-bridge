@@ -9,8 +9,8 @@ import { folder, listing } from "./listing.js";
 
 /** Pieces of one file that are loaded at the same time. */
 const AHEAD = 4;
-/** Seconds before asking again for a piece that did not arrive. */
-const PAUSES = [0.4, 1.5, 4];
+/** Seconds before asking again for a piece that did not arrive. Phones are without a connection now and then. */
+const PAUSES = [0.4, 1.5, 4, 8, 15];
 
 /** What a zip archive says about the only file in it, right at its beginning. */
 const HEADER = { packed: 18, name: 26, extra: 28, size: 30 };

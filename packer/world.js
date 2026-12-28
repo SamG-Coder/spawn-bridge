@@ -7,9 +7,11 @@ export const THINGS = "bridge/things/";
 
 /** The script that Spawn runs first. */
 export function bootScript({ entries, players, options, three }) {
-  const run = entries.map((name) => `    await (await import(${JSON.stringify(`./game/${name}`)})).ready;\n`).join("");
+  const load = (name) => `    await (await late(() => import(${JSON.stringify(`./game/${name}`)}))).ready;\n`;
+  const run = entries.map(load).join("");
   return [
     `// ${HEAD}.`,
+    'import { late } from "./bridge/files/late.js";',
     'import { start } from "./bridge/start.js";',
     'import * as content from "./bridge/content.js";',
     ...(three ? ['import { isBusy, three } from "./bridge/three/index.js";'] : []),

@@ -23,6 +23,14 @@ body {
   touch-action: none;
 }
 
+/* Hides the view until there is something to see in it. */
+#curtain {
+  position: fixed;
+  inset: 0;
+  background: #2a241b;
+  pointer-events: none;
+}
+
 #hud {
   position: fixed;
   inset: 0;
@@ -30,6 +38,7 @@ body {
   text-shadow: var(--shade);
 }
 
+#curtain[hidden],
 #hud[hidden],
 #menu[hidden] {
   display: none;

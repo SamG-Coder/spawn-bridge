@@ -89,7 +89,8 @@ elements.
 | `requestAnimationFrame`, `setTimeout`, `setInterval`, `queueMicrotask`, `performance.now()` | yes |
 | `innerWidth`, `innerHeight`, `devicePixelRatio`, `matchMedia`, the event `resize` | yes |
 | `location.search`, `location.reload()` | yes. The rest of the address means nothing |
-| `navigator.language`, `getGamepads`, `maxTouchPoints` | yes. `vibrate` does nothing |
+| `navigator.language`, `getGamepads`, `maxTouchPoints`, `platform` | yes. `vibrate` does nothing |
+| `navigator.userAgent` | made up from the platform: it has `iPhone`, `iPad`, `Android` and `Mobile` where they belong. See [`window.device`](input.md#which-device-it-is) |
 | `document.hidden`, `visibilitychange` | yes |
 | `fetch`, `Request`, `Response`, `Blob`, `URLSearchParams` | as told in [Files](files.md) |
 | `createImageBitmap`, `Image` | yes |

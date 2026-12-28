@@ -79,6 +79,22 @@ For those who bring a [renderer](webgpu.md).
   reached 1.5 GB on its card was closed. `page.lowMemory` and `page.ended` tell of small devices, and of a phone that has
   just closed the page. Halving the sides of large textures there saves three quarters of what they take.
 
+## Threads
+
+- `new Worker("file.js", { type: "module" })` works. The path counts from the game's folder.
+- A `WebAssembly.Module` does not get through `postMessage`, and nobody says so: the message is just never heard. Send the
+  bytes of the code, and compile them in the thread.
+
+## Starting
+
+- Whatever the engine only needs sometimes, such as how to lay out a grid, it loads when something first needs it. Over
+  a slow line this waits behind everything that the game is loading. So use it once before you load anything large.
+- What is imported while a game runs is put together by Spawn's server when somebody first asks for it. Now and then the
+  answer is the error 400, mostly right after an update. The engine tries again for its own files, but not for an
+  `import()` of the game: that fails, and another try never ends. Once, after an error for a file of the engine,
+  the `import()` of the game was never even asked for. `late()` in `bridge/files/late.js` joins the room anew,
+  which helps.
+
 ## Working with a preview
 
 - `spawn preview` runs until you stop it, and takes over every file that changes.

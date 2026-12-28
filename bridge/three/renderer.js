@@ -12,7 +12,7 @@ import { aim, Lights, sendFrame } from "./frame.js";
 import { List } from "./list.js";
 import { isKnown, warn } from "./materials.js";
 import { Mirror } from "./mirror.js";
-import { colors, values } from "./pictures.js";
+import { send, values } from "./pictures.js";
 import { buffers } from "./scene.js";
 import { shade, SPACE } from "./shade.js";
 import { PIECE } from "./shapes.js";
@@ -186,8 +186,7 @@ export class Renderer {
     const counts = [solid, leafy, glass].map(({ list: { count } }) => count);
     render.triangles = counts.reduce((sum, count) => sum + (count * PIECE) / 3, 0);
     sendAll(render.frame);
-    colors.send();
-    values.send();
+    send();
     // The engine smooths edges by itself where a player has asked it to.
     const isSmooth = this.antialias && !globalThis.canvas.antialias;
     sendFrame({ renderer: this, scene, camera, clip, lights, caster, counts, isSmooth });

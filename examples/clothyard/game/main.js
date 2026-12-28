@@ -27,7 +27,8 @@ const isFilm = words.has("pilot");
 const SEED = Number(words.get("day") ?? (isCalm ? 20814 : today()));
 
 const at = (id) => document.getElementById(id);
-const isPhone = matchMedia("(pointer: coarse)").matches;
+// On Spawn the bridge knows it from the start. A browser has to be asked how it is touched.
+const isPhone = window.device?.isHandheld ?? matchMedia("(pointer: coarse)").matches;
 const ease = (localStorage.getItem(PLAIN) ?? (isPhone ? "yes" : "")) === "yes" ? 0.45 : 1;
 /** How slow the time of an arrow is while the camera follows it. */
 const SLOW = 0.32;
@@ -58,6 +59,8 @@ let clock = isCalm ? 7 : 0;
 let [kick, walked, isWatched] = [0, 0, false];
 let lastShot = { number: 0, stand: 0, turn: 0, tilt: 0, drawn: 0 };
 let before = performance.now();
+/** Pictures so far. */
+let drawn = 0;
 
 function loose(drawn) {
   const shape = { turn: aim.turn, tilt: aim.tilt, drawn };
@@ -278,6 +281,8 @@ function frame(now) {
   showFriends();
   if (isPlaying) hud.update(round, { wind, ...seen, camera: view.camera }, seconds);
   view.draw(clock);
+  // The bridge lets no time pass until the first picture is complete, so by now there is something to see.
+  if (++drawn === 3) at("curtain").hidden = true;
   requestAnimationFrame(frame);
 }
 
@@ -308,7 +313,9 @@ function listen() {
   });
 }
 
-const models = await loadModels("forest");
+const models = await loadModels("forest", (share) => {
+  at("play").textContent = `Growing the wood… ${Math.round(share * 100)}%`;
+});
 plan.trunks = Object.fromEntries(["oak", "beech", "birch"].map((name) => [name, models[name].trunk]));
 wood = new Wood(view.scene, models, plan, ease);
 land = await buildLand(view.scene, plan, "forest", ease);

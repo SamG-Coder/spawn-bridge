@@ -15,14 +15,27 @@ import { airy } from "./air.js";
 /** Bytes of a corner, as `grow/pack.js` writes them. */
 const CORNER = 24;
 
-export async function loadModels(folder) {
+/** The shapes are about as much to load as this many pictures. */
+const SHAPES = 18;
+
+/** Loads all of them at the same time. `report` hears how much is here, from 0 to 1. */
+export async function loadModels(folder, report = () => {}) {
   const bytes = await (await fetch(`${folder}/models.bin`)).arrayBuffer();
   const view = new DataView(bytes);
   const size = view.getUint32(0, true);
   const contents = JSON.parse(new TextDecoder().decode(new Uint8Array(bytes, 4, size)));
   const models = {};
-  for (const [name, { levels, trunk }] of Object.entries(contents)) {
+  const kinds = Object.entries(contents);
+  let [done, all] = [SHAPES, SHAPES + kinds.length];
+  report(done / all);
+  const dressed = kinds.map(async ([name, { levels }]) => {
     const materials = await materialsOf(folder, name, levels[0]);
+    done += 1;
+    report(done / all);
+    return materials;
+  });
+  for (const [index, [name, { levels, trunk }]] of kinds.entries()) {
+    const materials = await dressed[index];
     models[name] = {
       trunk,
       levels: levels.map((parts) =>
@@ -64,9 +77,8 @@ function read(view, start, { part, reach, corners, order, small, at, orderAt }) 
 }
 
 async function materialsOf(folder, name, parts) {
-  const materials = {};
-  for (const { part } of parts) materials[part] = await materialOf(folder, name, part);
-  return materials;
+  const made = parts.map(async ({ part }) => [part, await materialOf(folder, name, part)]);
+  return Object.fromEntries(await Promise.all(made));
 }
 
 async function materialOf(folder, name, part) {
@@ -74,8 +86,8 @@ async function materialOf(folder, name, part) {
   if (part !== "blade") {
     // Fallen leaves are those of the beech.
     const from = name === "fallen" ? "beech" : name;
-    look.map = await picture(`${folder}/${from}-${part}.png`, true);
-    look.normalMap = await picture(`${folder}/${from}-${part}-normal.png`);
+    const both = [picture(`${folder}/${from}-${part}.png`, true), picture(`${folder}/${from}-${part}-normal.png`)];
+    [look.map, look.normalMap] = await Promise.all(both);
   }
   if (part === "leaf") look.alphaTest = 0.4;
   if (part === "bark") look.side = FrontSide;

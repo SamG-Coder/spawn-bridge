@@ -135,7 +135,7 @@ test("a whole game is packed, the same way every time", async (t) => {
   const settings = complete({ name: "A: game", out, assets: ["data"], players: 4 }, game);
   assert.deepEqual((({ scripts, files }) => [scripts, files])(await pack(settings)), [2, 1]);
   assert.match(read(out, "boot.js"), /^room\.maxPlayers = 4;$/m);
-  assert.match(read(out, "boot.js"), /await \(await import\("\.\/game\/main\.js"\)\)\.ready;/);
+  assert.match(read(out, "boot.js"), /await \(await late\(\(\) => import\("\.\/game\/main\.js"\)\)\)\.ready;/);
   assert.match(read(out, "world.config.yaml"), /^name: "A: game"$/m);
   assert.match(read(out, "bridge/files/listing.js"), /"data\/level\.json"/);
   assert.match(read(out, "bridge/LICENSE.txt"), /^MIT License$/m);
