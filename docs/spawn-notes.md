@@ -41,6 +41,9 @@ What we have found out while bringing games to Spawn, and what the bridge does a
 ## Players and rooms
 
 - A player's thing comes a moment after the room. It is another one in another room.
+- **Whatever lies on a player's thing is sent to everybody in the room**, unless it says `private: true` in `you.yml`.
+  So nothing large belongs there, and nothing that others should not read.
+- Things with `per: player` are kept, 4 MB for each player.
 - **Numbers are there at once when somebody comes back. Texts are not**, because Spawn reads them before others may.
   So the bridge stores bytes: a text would seem to be empty, and the game would begin anew.
 - What is new in `you.yml` reaches only those who have never played before. Everybody else needs it added by a script.

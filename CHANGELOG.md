@@ -30,6 +30,9 @@ version may break things, and says so here.
 - Fixed: a game stayed an empty screen if Spawn's server answered with an error when it was asked for the game's script.
   The page now starts anew by itself. See `bridge/files/late.js`.
 - Files that do not arrive are asked for five times within half a minute, instead of three times within six seconds.
+- **What a player saves is not sent to the others in the room any more.** It lies on a thing that only its player
+  receives. Saves of older versions move there by themselves, in two visits. Do not go back to an older bridge after
+  that. A `you.yml` of your own needs the new thing: the packer tells the lines. See [Files](docs/files.md#saving).
 - Calling `preventDefault()` on `pointerup` or `pointercancel` no longer sends the next touch to the previous target.
 
 ## 0.1.0

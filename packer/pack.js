@@ -51,6 +51,10 @@ export async function pack(settings, say = () => {}) {
   if (settings.overrides) {
     for (const name of filesIn(settings.overrides)) out.write(name, read(path.join(settings.overrides, name)));
   }
+  if (!read(path.join(settings.out, "you.yml")).includes(`${settings.things}own:`)) {
+    say("you.yml of the overrides has no thing for its player alone, so everybody in the room receives what is saved.");
+    say(`Add these lines to it:\n${world.ownBlock(settings.things)}`);
+  }
   out.write("bridge/version.js", world.versionScript(out.version()));
   out.finish();
 

@@ -25,10 +25,10 @@ export class Others {
     addEventListener("pagehide", () => this.#say({ kind: "bye" }));
   }
 
-  /** Sends whatever has changed on our things since the last frame. */
+  /** Sends whatever has changed on our things since the last frame, except on those that are for us alone. */
   send() {
     for (const thing of world) {
-      if (!thing.isOurs || !thing.player) continue;
+      if (!thing.isOurs || !thing.player || thing.isPrivate) continue;
       const shared = sharedOf(thing);
       const text = JSON.stringify(shared);
       if (Object.keys(shared).length === 0 || this.#sent.get(thing.id) === text) continue;

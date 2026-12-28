@@ -60,14 +60,18 @@ export const threeScript = ({ texture = 512, shadow = 2048 }) =>
   `/** Texels along each side of every picture. */\nexport const size = ${texture};\n\n` +
   `/** The same for the picture of the shadows. */\nexport const shadow = ${shadow};\n`;
 
+/** What a player owns that nobody else receives. */
+export const ownBlock = (things) => `own:\n  per: player\n  private: true\n  ${things}own: {}\n`;
+
 /** What a player owns. */
 export function playerFile(things, hasBoards) {
   const boards = `  ${things}result: { done: true }\n  ${things}top: { done: true }\n`;
   return (
     `# ${HEAD}.\n` +
-    "# Whoever plays: their hands, what is kept for them between visits, and what they show to the others.\n" +
+    "# Whoever plays, as everybody in the room sees them: their hands, and what they show to the others.\n" +
     `you:\n  per: player\n  ${things}keys: {}\n  ${things}save: {}\n  ${things}room: { who: 0 }\n` +
-    (hasBoards ? boards : "")
+    (hasBoards ? boards : "") +
+    `\n# What is kept for them between visits. Nobody else receives it.\n${ownBlock(things)}`
   );
 }
 

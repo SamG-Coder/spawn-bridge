@@ -8,28 +8,16 @@ import * as results from "./net/boards.js";
 import * as people from "./net/room.js";
 import { window } from "./page/browser/window.js";
 import * as page from "./page/page.js";
+import { Player } from "./player.js";
 import { version } from "./version.js";
 
-const KEYS = "bridge/things/keys";
-const SAVE = "bridge/things/save";
-const ROOM = "bridge/things/room";
-
-/** The thing of whoever plays here. It comes a moment after the room does, and is another one in another room. */
-let mine = null;
-
-function find() {
-  if (mine?.player === me && mine[KEYS] && mine[SAVE] && mine[ROOM]) return true;
-  mine = null;
-  // As long as the room's clock stands still, nobody can say when they came.
-  if (!me || !time.now) return false;
-  for (const thing of having("bridge/things/keys", "bridge/things/save", "bridge/things/room")) {
-    if (thing.player === me) mine = thing;
-  }
-  if (mine) page.remember(mine);
-  people.enter(mine);
-  results.enter(mine);
-  return mine !== null;
-}
+const player = new Player({
+  arrives(thing) {
+    people.enter(thing);
+    results.enter(thing);
+  },
+  settles: page.remember,
+});
 
 /**
  * Starts a game.
@@ -60,7 +48,7 @@ function frame(now, prepare, run) {
     running = version;
     room.rejoin();
   }
-  if (!find()) return;
+  if (!player.find(now)) return;
   page.turn(now, { canvas });
   if (running !== null) return;
   running = version;

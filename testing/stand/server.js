@@ -21,12 +21,15 @@ function readTools(folder) {
   return names.split(",").map((name) => name.trim()).filter((name) => name && name !== "boot");
 }
 
-/** What a player owns, by the names of the properties. */
+/** The things that every player has: their properties by name, and whether they are for their player alone. */
 function readPlayer(folder) {
-  const text = fs.readFileSync(path.join(folder, "you.yml"), "utf8");
-  return Object.fromEntries(
-    [...text.matchAll(/^ {2}(\S+\/\S+):\s*\{(.*)\}/gm)].map(([, name, fields]) => [name, readFields(fields)]),
-  );
+  const blocks = fs.readFileSync(path.join(folder, "you.yml"), "utf8").split(/^(?=\w+:)/m);
+  return blocks.filter((block) => /^ {2}per: player$/m.test(block)).map((block) => ({
+    isPrivate: /^ {2}private: true$/m.test(block),
+    properties: Object.fromEntries(
+      [...block.matchAll(/^ {2}(\S+\/\S+):\s*\{(.*)\}/gm)].map(([, name, fields]) => [name, readFields(fields)]),
+    ),
+  }));
 }
 
 const readFields = (text) =>

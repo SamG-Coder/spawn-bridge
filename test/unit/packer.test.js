@@ -170,13 +170,23 @@ test("overrides win over the bridge", async (t) => {
   assert.equal(read(out, "bridge/page/picture.js"), "// ours\n");
 });
 
+test("whoever writes down by themselves what a player has hears of the thing for saves", async (t) => {
+  const you = "you:\n  per: player\n  bridge/things/save: {}\n";
+  const [game, out, heard] = [folderWith(t, { ...GAME, "over/you.yml": you }), folderWith(t), []];
+  await pack(complete({ out }, game), (words) => heard.push(words));
+  assert.deepEqual(heard, []);
+  await pack(complete({ out, overrides: "over" }, game), (words) => heard.push(words));
+  assert.match(heard.join("\n"), /^own:\n {2}per: player\n {2}private: true\n {2}bridge\/things\/own: \{\}$/m);
+});
+
 test("a game with an older bridge keeps the names of its things", async (t) => {
   const [game, out] = [folderWith(t, GAME), folderWith(t)];
   await pack(complete({ out, things: "my", boards: { wins: { name: "Wins" } } }, game));
   assert.match(read(out, "you.yml"), /^ {2}mysave: \{\}$/m);
   assert.match(read(out, "world.yml"), /^tools: \[boot, myranks\]$/m);
   assert.match(read(out, "mysave.js"), /schema = \{ data: "u8\[\]" \}/);
-  assert.match(read(out, "bridge/page/browser/storage.js"), /SAVE = "mysave"/);
+  assert.match(read(out, "you.yml"), /^own:\n {2}per: player\n {2}private: true\n {2}myown: \{\}$/m);
+  assert.match(read(out, "bridge/page/browser/kept.js"), /SAVE = "mysave"/);
   const texts = filesIn(out).filter((name) => name !== "bridge/written.txt");
   assert.ok(texts.every((name) => !name.includes("things/") && !read(out, name).includes("bridge/things/")));
   assert.throws(() => complete({ things: "My things" }, game), /"things" has to be/);

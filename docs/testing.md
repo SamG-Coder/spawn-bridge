@@ -36,6 +36,7 @@ Only your own computer can reach it. After a change, start it again: it packs on
 | Other players | tabs of the same browser, at once | over the network, after about 90 ms |
 | Leaderboards | in memory, gone when the stand stops | kept |
 | `localStorage` | kept by your browser, by the name of the player | kept by Spawn |
+| Things that are for their player alone | not sent to the others | the same |
 | Who may change what | everybody everything | strict |
 | Spawn's own page around the game | no | yes |
 

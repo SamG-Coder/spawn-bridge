@@ -112,6 +112,7 @@ open.
 - Everything together is written with every change, so store little and rarely: settings and progress, not a world, and
   not in every frame.
 - Values are there before your game starts.
+- Nobody else in the room receives them. See [Files](files.md#who-receives-it).
 - The game may be open twice. The bridge keeps names apart that are changed in different windows. For the same name, the
   last one wins.
 - What players have stored on your own site does not come along to Spawn.

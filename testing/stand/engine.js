@@ -57,20 +57,34 @@ async function loadBytes(name) {
   return answer.ok ? answer.arrayBuffer() : null;
 }
 
-/** What Spawn keeps for a player is kept by the browser here, under the name of the player. */
-const SAVE = "bridge/things/save";
-const drawer = `spawn-bridge save ${playerName}`;
+/**
+ * What Spawn keeps for a player is kept by the browser here, under the name of the player: the bytes on these
+ * properties, by the names of the drawers they go to.
+ */
+const KEPT = { save: "bridge/things/save", own: "bridge/things/own" };
+const drawer = (name) => `spawn-bridge ${name} ${playerName}`;
 
+/** The things of whoever plays. */
 function arrive() {
-  const mine = new Thing({ ...you, player: me });
-  if (mine[SAVE]) mine[SAVE].data = JSON.parse(localStorage.getItem(drawer) ?? "[]");
-  return mine;
+  const things = you.map(({ properties, isPrivate }) => new Thing({ ...properties, player: me }, { isPrivate }));
+  for (const [name, property] of Object.entries(KEPT)) {
+    for (const thing of things) {
+      if (thing[property]) thing[property].data = JSON.parse(localStorage.getItem(drawer(name)) ?? "[]");
+    }
+  }
+  return things;
 }
 
-let kept = "";
-function keep(mine) {
-  const data = JSON.stringify([...(mine[SAVE]?.data ?? [])]);
-  if (data !== kept) localStorage.setItem(drawer, (kept = data));
+const kept = new Map();
+function keep(things) {
+  for (const [name, property] of Object.entries(KEPT)) {
+    const thing = things.find((one) => one[property]);
+    if (!thing) continue;
+    const data = JSON.stringify([...thing[property].data]);
+    if (data === kept.get(name)) continue;
+    kept.set(name, data);
+    localStorage.setItem(drawer(name), data);
+  }
 }
 
 /** Errors in a frame of Spawn's end up in its log, and the next frame comes all the same. */

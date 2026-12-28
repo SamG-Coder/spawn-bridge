@@ -124,6 +124,8 @@ spawn/
   bridge/page/picture.js      in place of the bridge's own
 ```
 
+A `you.yml` of your own has to have [the thing for saves](files.md#who-receives-it) as well.
+
 This is how a game brings its own renderer, and how you can fix something without waiting for a new version of the
 bridge.
 

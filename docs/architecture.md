@@ -31,7 +31,8 @@ Do not edit these files. The next run replaces them. Use [`overrides`](configura
 
 | Folder | |
 | --- | --- |
-| [`start.js`](../bridge/start.js) | Finds the player, opens the page, runs the game |
+| [`start.js`](../bridge/start.js) | Opens the page, runs the game |
+| [`player.js`](../bridge/player.js) | Finds the things of the player |
 | [`page/names.js`](../bridge/page/names.js) | Every name of the browser that your scripts can use |
 | [`page/page.js`](../bridge/page/page.js) | Builds the page, and runs its frames |
 | `page/browser/` | The window: clock, tasks, storage, sound, fullscreen |
@@ -53,8 +54,9 @@ connected in `page.js`, which hands the functions of one to the other (`layout`,
 
 1. Spawn runs `boot.js`, which calls `start()`.
 2. `page.open()` reads the styles and builds the document. Nothing of the game has run yet.
-3. In every frame, `start.js` looks for the thing of the player. It comes a moment after the room.
-4. As soon as it is there, stored values can be read, and the game's scripts run, one after the other.
+3. In every frame, `player.js` looks for the two things of the player: the one that everybody in the room receives, and
+   the one with what is [saved](files.md#who-receives-it). They come a moment after the room.
+4. As soon as they are there, stored values can be read, and the game's scripts run, one after the other.
 5. `DOMContentLoaded` and `load` are sent.
 
 If anything goes wrong until then, the player reads what.

@@ -69,3 +69,37 @@ Uploaded files stay in the store of your game, and whoever knows their address c
 
 `localStorage` is kept for each player by Spawn, on all their devices. See
 [Compatibility](compatibility.md#storage) for its limits.
+
+### Who receives it
+
+Everybody in a room receives whatever lies on the thing of a player there. That is how players see each other, and it
+costs the others' lines as much as the player's own. So what is saved lies on a second thing, `own` in `you.yml`, which
+Spawn sends to nobody but its player.
+
+Games that were packed with an older bridge have their saves on the common thing. They move by themselves:
+
+1. The next time somebody plays, their save is copied to the new thing. The old copy stays.
+2. The time after that, the copy has come back from Spawn, so it has arrived. The old one is removed.
+
+Whatever happens in between, one of the two is there. Two things to know:
+
+- **Do not go back to an older bridge** once people have played with this one. It would find nothing.
+- A save of more than 1 MB stays on the common thing until it is smaller, because there would be two of it for a while.
+
+If a `you.yml` lies in your [overrides](configuration.md#overrides), it needs the new thing too. The packer tells you
+the lines. Without them everything stays as it was, and the game begins two seconds later.
+
+The move was tried in tests and in the [stand](testing.md#the-stand), not on Spawn yet.
+
+### How much Spawn keeps, and where
+
+| | How much | Who has it |
+| --- | --- | --- |
+| Everything on the things of a player | 4 MB, says Spawn | The player on every device. For a guest, this browser |
+| `storage.write(name, bytes)`, `storage.read(name)` | 96 MB went in and came out | This device |
+
+A guest who signs in takes along what is kept, says Spawn, if the account has nothing yet.
+
+The second pair is Spawn's own and not part of the bridge. Your scripts can call it, but neither a plain browser nor the
+stand has it. It suits large things that can be made again, such as files that have been unpacked. Ask with
+`typeof storage` before you use it.
