@@ -34,6 +34,8 @@ version may break things, and says so here.
 
 - **The card**: `spawn-bridge card` draws passes and shaders that were written for Spawn on an ordinary page, and with
   `--check` finds what Spawn would refuse, without a graphics card. See [Testing](docs/testing.md#the-card).
+- **For renderers**: `bridge/gpu/pace.js` gives slower cards fewer pixels, `bridge/gpu/order.js` lets the shaders come
+  first without which there is no picture. See [WebGPU](docs/webgpu.md#which-shaders-first).
 
 ## 0.1.0
 
