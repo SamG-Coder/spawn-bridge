@@ -86,6 +86,7 @@ Games that use a framework or packages from npm have to be bundled first, with e
 - [Pressed models and pictures](docs/press.md): meshes and textures as small files
 - [Input](docs/input.md): mouse, touch, keyboard, gamepads
 - [Multiplayer](docs/multiplayer.md): the people in the room, and leaderboards
+- [Things for sale](docs/shop.md): selling something for Spoins
 - [Testing](docs/testing.md): the stand, scenarios and the browser driver
 - [Three.js](docs/three.md): scenes in 3D
 - [WebGPU](docs/webgpu.md): bringing a renderer of your own

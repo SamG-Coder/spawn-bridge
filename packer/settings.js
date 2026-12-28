@@ -18,6 +18,26 @@ const THREE = {
 const isThree = (value) =>
   typeof value === "object" && Object.entries(value).every(([name, size]) => THREE[name]?.(size) ?? false);
 
+/** Things for sale. Their names end up in an address, and Spawn counts in whole Spoins. */
+const GOODS = {
+  name: (value) => isText(value) && value !== "",
+  price: (value) => Number.isInteger(value) && value > 0,
+  once: (value) => typeof value === "boolean",
+};
+
+const isThing = (thing) =>
+  typeof thing === "object" &&
+  ["name", "price"].every((field) => field in thing) &&
+  Object.entries(thing).every(([field, value]) => GOODS[field]?.(value) ?? false);
+
+const isShop = (value) =>
+  typeof value === "object" &&
+  Object.entries(value).every(([id, thing]) => /^[a-z][\w-]*$/i.test(id) && isThing(thing));
+
+const isRefusal = (value) =>
+  typeof value === "object" &&
+  Object.entries(value).every(([kind, words]) => ["phone", "tablet", "computer"].includes(kind) && isText(words));
+
 /** Every setting: what it is without being said, what it has to be, and how to say so. */
 const SETTINGS = {
   page: { otherwise: "index.html", check: isText, wants: "the name of an HTML file" },
@@ -61,6 +81,8 @@ const SETTINGS = {
     check: (value) => typeof value === "object" && value !== null && !Array.isArray(value),
     wants: "an object such as { wins: { name: \"Wins\" } }",
   },
+  notFor: { otherwise: {}, check: isRefusal, wants: 'an object such as { phone: "Please play this on a computer." }' },
+  shop: { otherwise: {}, check: isShop, wants: 'an object such as { hat: { name: "Straw hat", price: 20 } }' },
 };
 
 /** Fills in what is missing. Throws when something cannot be meant that way. */

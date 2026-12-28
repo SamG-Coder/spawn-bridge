@@ -12,11 +12,12 @@ const ROOT = fileURLToPath(new URL("../..", import.meta.url));
 
 /**
  * Packs the game in a folder of this repository and serves it. Returns the `browser`, the `address` of the stand, and
- * `open(display, query)` for a page of the game that has begun. Everything is gone after the tests in `t`.
+ * `open(display, query)` for a page of the game that has begun. Everything is gone after the tests in `t`. `more` are
+ * settings beside those of the game.
  */
-export async function stand(t, game, begun) {
+export async function stand(t, game, begun, more = {}) {
   const out = fs.mkdtempSync(path.join(os.tmpdir(), "spawn-bridge-test-"));
-  await pack({ ...(await readSettings(path.join(ROOT, game))), out });
+  await pack({ ...(await readSettings(path.join(ROOT, game))), ...more, out });
   const [browser, server] = await Promise.all([Browser.open(), serveStand(out)]);
   t.after(async () => {
     await Promise.all([browser.close(), server.close()]);

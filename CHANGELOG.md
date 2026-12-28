@@ -30,6 +30,24 @@ version may break things, and says so here.
 - Fixed: a game stayed an empty screen if Spawn's server answered with an error when it was asked for the game's script.
   The page now starts anew by itself. See `bridge/files/late.js`.
 - Files that do not arrive are asked for five times within half a minute, instead of three times within six seconds.
+- **What a player saves is not sent to the others in the room any more.** It lies on a thing that only its player
+  receives. Saves of older versions move there by themselves, in two visits. Do not go back to an older bridge after
+  that. A `you.yml` of your own needs the new thing: the packer tells the lines. See [Files](docs/files.md#saving).
+- **Things for sale**: `shop` in the settings, and `window.host.shop` in the game. Players pay in Spawn's own window. The
+  stand has one that takes no money. Not tried on Spawn yet. See [Things for sale](docs/shop.md).
+- **Seeing others move**: `room.track()` shows numbers such as places and angles, and moves those of the others smoothly.
+  Other versions of the game and players who are gone are left out.
+- **Private rooms**: `room.goPrivate()`, `room.isPrivate()`, `room.isInvited()` and `room.leave()`. Not tried on Spawn yet.
+  See [Multiplayer](docs/multiplayer.md#a-place-of-ones-own).
+- Names of players are one line of plain text, without signs that turn around what follows them.
+- **Sound that a game makes itself**, sample by sample, works with `createScriptProcessor()`: emulators, synthesizers and
+  programs in WebAssembly. See [Compatibility](docs/compatibility.md#sound).
+- `notFor` in the settings is a sentence for phones, tablets or computers on which a game cannot be played. Nothing of
+  the game is loaded there.
+- Files that arrive damaged are asked for again. A file in the game's folder that Spawn refuses once, and then never
+  sends, ends in an error the game can tell of, not in waiting for ever.
+- **`spawn-bridge try --against <folder>`** compares a game with an earlier version of it instead of the browser.
+- Scenarios can have files refused at first (`refuses`, `page.refuse()`), to see that a game goes on.
 - Calling `preventDefault()` on `pointerup` or `pointercancel` no longer sends the next touch to the previous target.
 
 - **The packer looks for traces of you and your computer** before anything is uploaded: folders, names, the mail address

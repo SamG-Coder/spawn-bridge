@@ -8,8 +8,9 @@ import { openPicture } from "./picture.js";
 import { loadProperties, runJobs, stepRoom } from "./properties.js";
 import { having, remove, Thing, world } from "./things.js";
 import { standThree } from "./three.js";
+import { windowsFor } from "./windows.js";
 
-const { room: roomName, player: playerName, properties, tools, you } = JSON.parse(
+const { room: roomName, player: playerName, invited, properties, tools, you, sells } = JSON.parse(
   document.querySelector("#facts").textContent,
 );
 const [stage, picture] = ["#stage", "#picture"].map((name) => document.querySelector(name));
@@ -20,7 +21,16 @@ const LEAD = 0.02;
 const listeners = { frame: [], gpu: [], step: [] };
 const start = performance.now();
 
+/** What Spawn keeps for a player is kept by the browser here, under the name of the player. */
+const drawer = (name) => `spawn-bridge ${name} ${playerName}`;
+
 const me = { id: `player:${playerName}`, name: playerName, guest: playerName === "" };
+/** What the player has bought, the latest first. Others do not hear of it. */
+Object.defineProperty(me, "owns", { value: JSON.parse(localStorage.getItem(drawer("owns")) ?? "[]") });
+function buys(id) {
+  me.owns.unshift(id);
+  localStorage.setItem(drawer("owns"), JSON.stringify(me.owns));
+}
 const time = { now: 0, scale: 1 };
 const canvas = {
   get width() {
@@ -35,6 +45,14 @@ const canvas = {
   requestPointerLock: (options) => stage.requestPointerLock(options),
 };
 
+/** Spawn makes a room when somebody first goes there. The kind "private" gets a name that nobody can guess. */
+function join(kind) {
+  const words = new URLSearchParams(location.search);
+  words.set("room", kind === "private" ? `private-${crypto.randomUUID()}` : kind);
+  words.delete("invited");
+  location.search = words;
+}
+
 /** The names that Spawn gives to every file of a game. */
 Object.assign(globalThis, {
   me,
@@ -45,9 +63,10 @@ Object.assign(globalThis, {
   destroy: remove,
   on: (event, react) => (listeners[event] ??= []).push(react),
   changed: () => [],
-  room: { name: roomName, maxPlayers: null, rejoin: () => location.reload() },
+  room: { name: roomName, maxPlayers: null, join, rejoin: () => location.reload() },
+  page: { invited },
   files: { bytes: loadBytes },
-  open: (address) => console.info(`the game wants to open ${address}`),
+  open: windowsFor({ me, sells, buys }),
   mainCamera: null,
   standThree,
 });
@@ -57,20 +76,30 @@ async function loadBytes(name) {
   return answer.ok ? answer.arrayBuffer() : null;
 }
 
-/** What Spawn keeps for a player is kept by the browser here, under the name of the player. */
-const SAVE = "bridge/things/save";
-const drawer = `spawn-bridge save ${playerName}`;
+/** The properties whose bytes are kept, by the names of the drawers they go to. */
+const KEPT = { save: "bridge/things/save", own: "bridge/things/own" };
 
+/** The things of whoever plays. */
 function arrive() {
-  const mine = new Thing({ ...you, player: me });
-  if (mine[SAVE]) mine[SAVE].data = JSON.parse(localStorage.getItem(drawer) ?? "[]");
-  return mine;
+  const things = you.map(({ properties, isPrivate }) => new Thing({ ...properties, player: me }, { isPrivate }));
+  for (const [name, property] of Object.entries(KEPT)) {
+    for (const thing of things) {
+      if (thing[property]) thing[property].data = JSON.parse(localStorage.getItem(drawer(name)) ?? "[]");
+    }
+  }
+  return things;
 }
 
-let kept = "";
-function keep(mine) {
-  const data = JSON.stringify([...(mine[SAVE]?.data ?? [])]);
-  if (data !== kept) localStorage.setItem(drawer, (kept = data));
+const kept = new Map();
+function keep(things) {
+  for (const [name, property] of Object.entries(KEPT)) {
+    const thing = things.find((one) => one[property]);
+    if (!thing) continue;
+    const data = JSON.stringify([...thing[property].data]);
+    if (data === kept.get(name)) continue;
+    kept.set(name, data);
+    localStorage.setItem(drawer(name), data);
+  }
 }
 
 /** Errors in a frame of Spawn's end up in its log, and the next frame comes all the same. */

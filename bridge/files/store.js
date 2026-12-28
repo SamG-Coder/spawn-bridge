@@ -11,6 +11,11 @@ import { folder, listing } from "./listing.js";
 const AHEAD = 4;
 /** Seconds before asking again for a piece that did not arrive. Phones are without a connection now and then. */
 const PAUSES = [0.4, 1.5, 4, 8, 15];
+/**
+ * Seconds without any news after which a second try for a script is given up. On Spawn such a try may never end (see
+ * `late.js`), and the game has to hear of it at some time. What takes long because the line is slow does bring news.
+ */
+const SILENCE = 20;
 
 /** What a zip archive says about the only file in it, right at its beginning. */
 const HEADER = { packed: 18, name: 26, extra: 28, size: 30 };
@@ -21,8 +26,9 @@ export async function unpack(archive) {
   const start = HEADER.size + view.getUint16(HEADER.name, true) + view.getUint16(HEADER.extra, true);
   const { writable, readable } = new DecompressionStream("deflate-raw");
   const writer = writable.getWriter();
-  writer.write(archive.subarray(start, start + view.getUint32(HEADER.packed, true)));
-  writer.close();
+  // Whoever reads hears of an archive that is damaged. Here nobody waits.
+  writer.write(archive.subarray(start, start + view.getUint32(HEADER.packed, true))).catch(() => {});
+  writer.close().catch(() => {});
   return new Uint8Array(await new Response(readable).arrayBuffer());
 }
 
@@ -35,13 +41,40 @@ async function loadArchive(address) {
   return new Uint8Array(await files.bytes(address));
 }
 
-async function load([address]) {
-  for (const pause of [...PAUSES, null]) {
-    const archive = await loadArchive(address).catch(() => null);
-    if (archive?.length > 0) return unpack(archive);
-    if (pause === null) throw new Error(`${address} did not arrive`);
-    await new Promise((done) => setTimeout(done, pause * 1000));
+const seconds = (count) => new Promise((done) => setTimeout(done, count * 1000));
+
+/** A piece, or null if nothing has arrived, or something that was damaged on its way. */
+const tryOnce = async (address) => {
+  try {
+    const archive = await loadArchive(address);
+    return archive.length > 0 ? await unpack(archive) : null;
+  } catch {
+    return null;
   }
+};
+
+/** When a piece has arrived last, whichever it was. */
+let news = 0;
+
+/** Comes back when nothing has arrived for a while. */
+async function silence() {
+  for (const since = Date.now(); Date.now() - Math.max(since, news) < SILENCE * 1000; ) await seconds(1);
+  return "silence";
+}
+
+async function load([address]) {
+  let isScript = false;
+  for (const pause of [...PAUSES, null]) {
+    const piece = await (isScript ? Promise.race([tryOnce(address), silence()]) : tryOnce(address));
+    if (piece instanceof Uint8Array) {
+      news = Date.now();
+      return piece;
+    }
+    if (pause === null || piece === "silence") break;
+    await seconds(pause);
+    isScript = address in folder;
+  }
+  throw new Error(`${address} did not arrive`);
 }
 
 /** Hands out the pieces of a file in their order, like the reader of a stream. */

@@ -20,7 +20,9 @@ It packs the game into `.spawn-bridge/stand` and serves it together with a small
 | --- | --- |
 | `/` | Plays as Ada in the room "main" |
 | `/?player=Ben` | Plays as Ben. Open as many tabs as you like |
+| `/?player=` | Plays as a guest, without a name |
 | `/?room=other` | Another room |
+| `/?room=other&invited=Ada` | The same, for somebody whom Ada has invited |
 
 Only your own computer can reach it. After a change, start it again: it packs only once.
 
@@ -36,6 +38,8 @@ Only your own computer can reach it. After a change, start it again: it packs on
 | Other players | tabs of the same browser, at once | over the network, after about 90 ms |
 | Leaderboards | in memory, gone when the stand stops | kept |
 | `localStorage` | kept by your browser, by the name of the player | kept by Spawn |
+| Things [for sale](shop.md) | a window that takes no money. Kept by your browser | Spawn's window, for Spoins |
+| Things that are for their player alone | not sent to the others | the same |
 | Who may change what | everybody everything | strict |
 | Spawn's own page around the game | no | yes |
 
@@ -86,6 +90,7 @@ For each display there is one picture with every shot three times: the browser, 
 | `tolerance` | `0.02` | The share of pixels that may differ |
 | `language` | `"en-US"` | What the browser asks for |
 | `players` | `1` | How many people play, at most 8 |
+| `refuses` | `{}` | Files that the server refuses at first, and how often: see [below](#a-server-that-refuses-files) |
 
 `shot(name, page)` takes a picture, of the first player if you do not say. Errors on the page, and whatever it writes
 with `console.error`, count as trouble.
@@ -109,6 +114,38 @@ export default {
   },
 };
 ```
+
+### Two versions of a game
+
+After a change to a game that runs on Spawn already, the question is what looks different from before. Every `stand` and
+`try` packs into `.spawn-bridge/stand`. Copy that folder before the change, and compare with it afterwards:
+
+```sh
+npx spawn-bridge try scenario.js
+cp -r .spawn-bridge/stand .spawn-bridge/before
+# … change something …
+npx spawn-bridge try scenario.js --against .spawn-bridge/before
+```
+
+Both then play in the stand, side by side. Each `shot(name)` is one moment, and the picture shows it before, after, and
+what differs. `place` is `"bridge"` in both. This also works for a new version of the bridge.
+
+### A server that refuses files
+
+Now and then a server answers with an error, and Spawn's does so mostly right after an update. Does your game go on?
+
+```js
+export default {
+  refuses: { "levels/1.json": 2, "game/main.js": 1 },
+  async run({ page }) {
+    await page.find("Level 1");
+  },
+};
+```
+
+The first two times the file is answered with the error 400, and the script once. Then both arrive. Names are those of
+your game. Through the bridge it is the first piece of the file that is refused. The bridge asks again by itself, a
+browser does not: there it is your game that has to. `page.refuse()` does the same in the middle of a scenario.
 
 ### In automated checks
 
@@ -165,6 +202,7 @@ with an empty profile, which is deleted in the end, so it never touches your own
 | `wait(milliseconds)` | Waits |
 | `until(script, patience)` | Waits until a script on the page returns something true |
 | `evaluate(script, { frame })` | Runs a script on the page, or in a frame from another address |
+| `refuse(part, { times, status })` | Answers requests with `part` in the address with an error (400) a few times (2), then lets them through |
 | `resize({ width, height, scale })` | Changes the display |
 | `screenshot(file)` | Returns a PNG, and writes it if you name a file |
 | `errors`, `messages` | What went wrong, and what else was written to the console |

@@ -94,7 +94,7 @@ elements.
 | `document.hidden`, `visibilitychange` | yes |
 | `fetch`, `Request`, `Response`, `Blob`, `URLSearchParams` | as told in [Files](files.md) |
 | `createImageBitmap`, `Image` | yes |
-| `AudioContext` | the browser's own |
+| `AudioContext` | the browser's own, with `createScriptProcessor` as [below](#sound). No `AudioWorklet` |
 | `fullscreen`, pointer lock | yes: see [Input](input.md#filling-the-display-and-catching-the-mouse) |
 | `alert`, `confirm`, `prompt`, `history`, `open` | no |
 | `Worker` | with `{ type: "module" }`, and only as [described here](packer.md#workers) |
@@ -113,9 +113,26 @@ open.
 - Everything together is written with every change, so store little and rarely: settings and progress, not a world, and
   not in every frame.
 - Values are there before your game starts.
+- Nobody else in the room receives them. See [Files](files.md#who-receives-it).
 - The game may be open twice. The bridge keeps names apart that are changed in different windows. For the same name, the
   last one wins.
 - What players have stored on your own site does not come along to Spawn.
+
+### Sound
+
+`AudioContext` is the one of the browser. Players hear it after their first press, as everywhere.
+
+Emulators, synthesizers and many programs in WebAssembly make their sound themselves, block by block. That works with
+`context.createScriptProcessor(size, inputs, outputs)`, whether they set `onaudioprocess` or listen for `audioprocess`.
+SDL in Emscripten uses it by itself.
+
+- The game is asked for sound once in a frame, for as much as is missing to 0.06 seconds ahead. After a frame that took
+  too long it is up to 0.2 seconds, and slowly less again.
+- `inputBuffer` is always silent, so effects and microphones do not work this way.
+- While the page is hidden there are no frames, and so no sound either. Browsers would go on.
+- `AudioWorklet` is not supported. We have not tried whether Spawn lets a game load one.
+
+A game on Spawn plays its sound in blocks like these. The method itself has only been tried in the stand.
 
 ### Time
 

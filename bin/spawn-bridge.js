@@ -27,6 +27,7 @@ Options
   --out <folder>     pack into this folder, whatever the settings say
   --port <number>    where the stand is to be found (4173)
   --into <folder>    where the pictures of a scenario go (.spawn-bridge/pictures)
+  --against <folder> compare a scenario with a game that was packed there before, not with the browser
   --show             let a scenario be watched
 
 Options of press
@@ -97,7 +98,9 @@ const COMMANDS = {
     const scenario = await readScenario(file);
     const settings = await packHere(options, scenario);
     const into = path.resolve(options.into ?? path.join(options.game, ".spawn-bridge", "pictures"));
-    const { results, troubles } = await play(scenario, settings, { into, isShown: options.show, say });
+    const against = options.against ? path.resolve(options.against) : null;
+    if (against === settings.out) throw new Error("--against names the folder that this version is packed into");
+    const { results, troubles } = await play(scenario, settings, { into, against, isShown: options.show, say });
     for (const { size, name, share, isGood } of results) {
       say(`${isGood ? "same   " : "differs"}  ${size}, ${name}: ${(share * 100).toFixed(2)} %`);
     }
@@ -117,6 +120,8 @@ async function packHere(options, { query } = {}) {
   const settings = await settingsFor({ game: options.game, out: options.out ?? path.join(options.game, STAND) });
   // The stand knows the things of the bridge by their usual names, and keeps nothing for anybody.
   const here = { ...settings, things: THINGS, store: "folder", query: query ?? settings.query };
+  // That file belongs to the author, who writes it elsewhere: here it always says what the settings do.
+  if (!options.out) fs.rmSync(path.join(settings.out, "world.config.yaml"), { force: true });
   // Nobody else reads this folder, so there is no reason to say that its files are large.
   const { traces } = await pack(here);
   return { ...here, traces };
@@ -153,6 +158,7 @@ const { values, positionals } = parseArgs({
     out: { type: "string" },
     port: { type: "string", default: "4173" },
     into: { type: "string" },
+    against: { type: "string" },
     show: { type: "boolean", default: false },
     step: { type: "string" },
     use: { type: "string", default: "color" },

@@ -164,10 +164,42 @@ test("a new game on Spawn has settings of its own, so the author hears of missin
   assert.match(heard.join("\n"), /^leaderboards:\n {2}wins: \{ name: "Wins", direction: desc \}$/m);
 });
 
+test("things for sale are written where Spawn finds them, and the author hears of what is missing", async (t) => {
+  const shop = { hat: { name: 'Hat, "straw"', price: 20 }, tea: { name: "Tea", price: 5, once: false } };
+  const [game, out, heard] = [folderWith(t, GAME), folderWith(t), []];
+  const packed = (goods) => pack(complete({ out, shop: goods }, game), (words) => heard.push(words));
+  await packed(shop);
+  const lines = 'sell:\n  hat: { name: "Hat, \\"straw\\"", price: 20, once: true }\n  tea: { name: "Tea", price: 5 }\n';
+  assert.ok(read(out, "world.config.yaml").endsWith(lines));
+  assert.ok(read(out, "boot.js").includes(`  goods: ${JSON.stringify(shop)},\n`));
+  assert.deepEqual(heard, []);
+  await packed({ ...shop, tea: { name: "Tea", price: 50 } });
+  assert.match(heard.join("\n"), /^sell:\n {2}tea: \{ name: "Tea", price: 50, once: true \}$/m);
+  for (const wrong of [{ hat: 20 }, { "a hat": shop.hat }, { hat: { name: "Hat", price: 1.5 } }, { hat: {} }]) {
+    assert.throws(() => complete({ shop: wrong }, game), /"shop" has to be/);
+  }
+});
+
+test("a sentence for devices that cannot play goes to where the game begins", async (t) => {
+  const [game, out] = [folderWith(t, GAME), folderWith(t)];
+  await pack(complete({ out, notFor: { phone: 'Not on a "phone".' } }, game));
+  assert.match(read(out, "boot.js"), /^ {2}notFor: \{"phone":"Not on a \\"phone\\"\."\},$/m);
+  assert.throws(() => complete({ notFor: { watch: "No." } }, game), /"notFor" has to be/);
+});
+
 test("overrides win over the bridge", async (t) => {
   const [game, out] = [folderWith(t, { ...GAME, "over/bridge/page/picture.js": "// ours\n" }), folderWith(t)];
   await pack(complete({ out, overrides: "over" }, game));
   assert.equal(read(out, "bridge/page/picture.js"), "// ours\n");
+});
+
+test("whoever writes down by themselves what a player has hears of the thing for saves", async (t) => {
+  const you = "you:\n  per: player\n  bridge/things/save: {}\n";
+  const [game, out, heard] = [folderWith(t, { ...GAME, "over/you.yml": you }), folderWith(t), []];
+  await pack(complete({ out }, game), (words) => heard.push(words));
+  assert.deepEqual(heard, []);
+  await pack(complete({ out, overrides: "over" }, game), (words) => heard.push(words));
+  assert.match(heard.join("\n"), /^own:\n {2}per: player\n {2}private: true\n {2}bridge\/things\/own: \{\}$/m);
 });
 
 test("a game with an older bridge keeps the names of its things", async (t) => {
@@ -176,7 +208,8 @@ test("a game with an older bridge keeps the names of its things", async (t) => {
   assert.match(read(out, "you.yml"), /^ {2}mysave: \{\}$/m);
   assert.match(read(out, "world.yml"), /^tools: \[boot, myranks\]$/m);
   assert.match(read(out, "mysave.js"), /schema = \{ data: "u8\[\]" \}/);
-  assert.match(read(out, "bridge/page/browser/storage.js"), /SAVE = "mysave"/);
+  assert.match(read(out, "you.yml"), /^own:\n {2}per: player\n {2}private: true\n {2}myown: \{\}$/m);
+  assert.match(read(out, "bridge/page/browser/kept.js"), /SAVE = "mysave"/);
   const texts = filesIn(out).filter((name) => name !== "bridge/written.txt");
   assert.ok(texts.every((name) => !name.includes("things/") && !read(out, name).includes("bridge/things/")));
   assert.throws(() => complete({ things: "My things" }, game), /"things" has to be/);

@@ -60,6 +60,10 @@ export async function pack(settings, say = () => {}) {
   if (settings.overrides) {
     for (const name of filesIn(settings.overrides)) out.write(name, read(path.join(settings.overrides, name)));
   }
+  if (!read(path.join(settings.out, "you.yml")).includes(`${settings.things}own:`)) {
+    say("you.yml of the overrides has no thing for its player alone, so everybody in the room receives what is saved.");
+    say(`Add these lines to it:\n${world.ownBlock(settings.things)}`);
+  }
   out.write("bridge/version.js", world.versionScript(out.version()));
   out.finish();
 
@@ -107,6 +111,11 @@ function writeWorld(out, page, settings, say) {
   if (hasBoards && !/^leaderboards:/m.test(config)) {
     say("world.config.yaml was there already, and has no leaderboards. Add these lines to it:");
     say(world.boardLines(settings.boards).join("\n"));
+  }
+  const unsold = world.shopLines(world.unsold(settings.shop, config));
+  if (unsold.length > 0) {
+    say("world.config.yaml was there already, and does not sell this for this price. Spawn goes by that file:");
+    say(unsold.join("\n"));
   }
 }
 

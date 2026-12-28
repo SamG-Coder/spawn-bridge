@@ -1,33 +1,42 @@
 // `localStorage` and `sessionStorage`.
 //
-// Behind the first are the bytes of a text on the thing of whoever plays, which Spawn keeps for them in every room.
+// Behind the first are the bytes of a text on a thing of whoever plays, which Spawn keeps for them in every room.
 
-const SAVE = "bridge/things/save";
+import { bytesOf, holds, placeOf, textOf } from "./kept.js";
 
-/** The thing of whoever plays, and who that is. */
-let thing = null;
+/** What the bytes lie on, whether that is for the player alone, and who that is. */
+let place = null;
+let isAlone = false;
 let player = null;
 
 /** What the game has stored since the page was opened. Null stands for what it has removed. */
 const news = new Map();
 
-/** Takes over the thing of whoever plays. In another room, or after a lost connection, it is another one. */
-export function remember(mine) {
-  if (player !== null && player !== mine.player) {
+/**
+ * Takes over the things of whoever plays: the common one, and `own`, which nobody else receives, or null if there is
+ * none. In another room, or after a lost connection, they are others.
+ */
+export function remember(common, own) {
+  const isSomebodyElse = player !== null && player !== common.player;
+  // It has come so late that the game has begun without what is saved there.
+  const isLate = place !== null && !isAlone && holds(own);
+  const next = isSomebodyElse ? null : placeOf(common, own);
+  if (isSomebodyElse || isLate) {
     // The game still has what belongs to whoever was here before. A new page starts with the right things.
-    thing = null;
+    place = null;
     room.rejoin();
     return;
   }
-  thing = mine;
-  player = mine.player;
+  place = next;
+  isAlone = own !== null;
+  player = common.player;
   // What was stored here is newer than what is written on a thing that only comes now.
   if (news.size > 0) write();
 }
 
 /** Everything that is kept for the player, by name. */
 function read() {
-  const text = new TextDecoder().decode(Uint8Array.from(thing?.[SAVE]?.data ?? []));
+  const text = textOf(place?.data);
   try {
     return JSON.parse(text || "{}");
   } catch {
@@ -44,7 +53,7 @@ function all() {
 
 /** Changes a part of what is kept. The rest stays as it is by now: the same player may have the game open twice. */
 function write() {
-  if (thing?.[SAVE]) thing[SAVE].data = new TextEncoder().encode(JSON.stringify(Object.fromEntries(all())));
+  if (place) place.data = bytesOf(JSON.stringify(Object.fromEntries(all())));
 }
 
 function change(name, value) {

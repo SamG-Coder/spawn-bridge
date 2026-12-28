@@ -41,12 +41,23 @@ What we have found out while bringing games to Spawn, and what the bridge does a
 ## Players and rooms
 
 - A player's thing comes a moment after the room. It is another one in another room.
+- **Whatever lies on a player's thing is sent to everybody in the room**, unless it says `private: true` in `you.yml`.
+  So nothing large belongs there, and nothing that others should not read.
+- Things with `per: player` are kept, 4 MB for each player.
 - **Numbers are there at once when somebody comes back. Texts are not**, because Spawn reads them before others may.
   So the bridge stores bytes: a text would seem to be empty, and the game would begin anew.
 - What is new in `you.yml` reaches only those who have never played before. Everybody else needs it added by a script.
 - `me.name` may come late, and others may not see it. The bridge writes it onto the player's thing.
+- `room.join("private")` leads into a room whose name nobody can guess, `room.join("main")` back to the common one, and
+  `page.invited` says who has invited this player. That is what the reference says. We have not tried it.
 - A change takes around 90 ms to reach the others, sometimes 200 ms.
 - An account is one player, no matter in how many windows. Guests may be alone in the build room.
+
+## Windows of Spawn's
+
+- `open("spawn:invite")`, `open("spawn:buy/hat")` and `open("spawn:signin")` work only while a press is being handled.
+- `me.owns` has the names of everything that a player has bought, the latest first, and a name twice if it was bought
+  twice. `me.guest` says that somebody has no account.
 
 ## Leaderboards
 
