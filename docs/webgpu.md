@@ -1,6 +1,7 @@
 # WebGPU
 
-If your game uses Three.js, read [Three.js](three.md) instead: that renderer is finished.
+If your game uses Three.js, read [Three.js](three.md) instead: that renderer is finished. If you have no renderer yet and
+want lamplight, shadows and mirrors, there is [one that follows rays](traced.md).
 
 Spawn's engine owns the graphics card. Games cannot ask for a device of their own. So a game with a WebGPU renderer
 cannot simply run, and no bridge can change that by itself.
@@ -124,6 +125,48 @@ begin: they are what cost us the most time.
 `begin()` when your ear first draws something. As long as `isBusy()` returns true the page stands still, so show
 something that says so.
 
+## Which shaders first
+
+Whoever comes for the first time has no shader yet, and the engine makes only some at a time, in the order in which
+passes first ask. `bridge/gpu/order.js` lets the longest go first, and asks for those that can wait when there is a
+picture:
+
+```js
+import { Order } from "../bridge/gpu/order.js";
+
+export const order = new Order(["mirrors", "soft mirrors"]); // the longest that can wait, by the labels of their passes
+
+export const passes = [
+  { label: "light", shader: "myLight", target: "myLit" }, // long, but without it there is no picture
+  { label: "sky", shader: "mySky", target: "mySky", times: order.late() }, // short: a moment later
+  { label: "mirrors", shader: "myMirrors", target: "myMirror", times: order.last("mirrors") },
+  { label: "plain mirrors", shader: "myPlain", target: "myOther", times: order.until("mirrors") }, // stands in for it
+];
+```
+
+In each picture that can be seen, call `order.asks(areMade)`, where `areMade` says that nothing is being compiled. A pass
+that has to run only once must not be late.
+
+## Slower cards
+
+`bridge/gpu/pace.js` gives a slower card fewer pixels, and gives them back when it can. It goes by the time from picture
+to picture, and knows a slow card from a page that has much to do:
+
+```js
+import { Pace } from "../bridge/gpu/pace.js";
+
+const pace = new Pace();
+on("frame", () => {
+  const size = pace.size([canvas.width, canvas.height]); // the size of your inner picture
+  // … draw, and enlarge it to the display in your last pass
+  pace.ticks(performance.now(), { hides: cameraMoves, loads: filesStillCome, own: millisecondsOfTheGame });
+});
+```
+
+A second of slow pictures is enough to go down, at once as far as needed. It goes up by a try, only while the view moves,
+and later each time the try fails. If your renderer can also do with less work for each pixel, say so with `lean` and
+`left`, as described in the file.
+
 ## The picture
 
 `bridge/page/picture.js` paints 2D canvases. Yours takes its place and shows what your last pass has drawn. It has to:
@@ -138,6 +181,7 @@ A game that uses 2D canvases as well begins with a copy of the [original](../bri
 
 ## Testing it
 
-The stand does not run shaders. Use it for everything around the picture, and a private preview for the picture itself.
+The stand does not run shaders. Use it for everything around the picture. Your twins can be drawn without Spawn by
+[the card](testing.md#the-card), which also finds what Spawn would refuse. A private preview has the last word.
 Compare the two at the same moment of the game, with a game that can hold still: see
 [Testing](testing.md#a-game-that-never-looks-the-same-twice).

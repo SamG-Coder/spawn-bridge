@@ -33,6 +33,8 @@ export class Page {
   #touch = false;
   /** The frames in it that come from other addresses, by their sessions. Spawn runs every game in one. */
   #frames = new Map();
+  /** What a server is to refuse, as `{ part, left, status }`. */
+  #refused = [];
 
   constructor(wire, session, target) {
     this.#wire = wire;
@@ -89,9 +91,35 @@ export class Page {
     } else if (method === "Runtime.consoleAPICalled") {
       const words = params.args.map(({ value, description }) => value ?? description ?? "").join(" ");
       (params.type === "error" ? this.errors : this.messages).push(words);
+    } else if (method === "Fetch.requestPaused") {
+      // The page may be gone before it gets an answer.
+      this.#answer(params).catch(() => {});
     } else if (method === "Log.entryAdded" && params.entry.level === "error") {
+      // The browser also tells of what was refused on purpose.
+      if (this.#refused.some(({ part }) => params.entry.url?.includes(part))) return;
       this.errors.push(`${params.entry.text} ${params.entry.url ?? ""}`.trim());
     }
+  }
+
+  /**
+   * Has the next requests for a file fail, as servers do now and then: whatever has `part` in its address is answered
+   * with the error `status`, so many `times`. After that it arrives. Returns an object whose `left` says how many times
+   * are still to come. Files of frames from elsewhere always arrive.
+   */
+  async refuse(part, { times = 2, status = 400 } = {}) {
+    const refusal = { part, left: times, status };
+    this.#refused.push(refusal);
+    // What the browser has kept would not be asked for at all.
+    await this.send("Network.setCacheDisabled", { cacheDisabled: true });
+    await this.send("Fetch.enable", { patterns: [{ urlPattern: "*" }] });
+    return refusal;
+  }
+
+  async #answer({ requestId, request }) {
+    const refusal = this.#refused.find(({ part, left }) => left > 0 && request.url.includes(part));
+    if (!refusal) return this.send("Fetch.continueRequest", { requestId });
+    refusal.left -= 1;
+    return this.send("Fetch.fulfillRequest", { requestId, responseCode: refusal.status });
   }
 
   /** Goes to an address, and waits until everything it names has been loaded. */

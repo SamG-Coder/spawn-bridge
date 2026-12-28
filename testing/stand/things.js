@@ -16,10 +16,11 @@ let latest = 0;
 const BOXED = ["style", "text", "children"];
 
 export class Thing {
-  constructor(fields, { id = null, isOurs = true } = {}) {
+  constructor(fields, { id = null, isOurs = true, isPrivate = false } = {}) {
     latest += 1;
     this.id = id ?? `${Math.random().toString(36).slice(2)}-${latest}`;
     this.isOurs = isOurs;
+    this.isPrivate = isPrivate;
     const { at = [0, 0, 0, 0], player = null, ...others } = fields;
     this.player = player;
     this.place = place(at);

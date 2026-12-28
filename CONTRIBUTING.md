@@ -21,6 +21,9 @@ npm run example        # plays the example in the stand
 There is nothing to install. The browser tests use the Chrome, Edge or Chromium that is on your computer. If yours is
 somewhere unusual, say where in `BROWSER_PATH`.
 
+Only `packer/press/core` is different: it is Rust, and what comes out of it lies in the repository. Whoever changes it
+needs `cargo` with the target `wasm32-unknown-unknown`, and builds it with `node packer/press/core/build.js`.
+
 ### Where things are
 
 | Folder | Runs in | What is in it |
@@ -28,6 +31,7 @@ somewhere unusual, say where in `BROWSER_PATH`.
 | `bridge/` | Spawn's engine | Everything that is copied into a game |
 | `packer/` | Node.js | Reads a game and writes the folder for Spawn |
 | `testing/` | Node.js | The browser driver, scenarios and the stand's server |
+| `testing/card/` | a browser | Draws Spawn's passes and shaders on an ordinary page, except `server.js` and `fits.js` |
 | `testing/stand/` | a browser | The stand-in for Spawn's engine, except `server.js` and `results.js` |
 | `bin/` | Node.js | The command line |
 | `test/` | both | Tests, and the pages they use |

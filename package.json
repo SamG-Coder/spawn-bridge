@@ -14,6 +14,7 @@
   "exports": {
     "./testing": "./testing/index.js",
     "./packer": "./packer/pack.js",
+    "./press": "./packer/press/press.js",
     "./package.json": "./package.json"
   },
   "files": ["bin", "bridge", "packer", "testing", "docs", "CHANGELOG.md"],

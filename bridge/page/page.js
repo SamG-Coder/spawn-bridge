@@ -8,6 +8,7 @@ import { draw, erase } from "./boxes/tree.js";
 import { layVeils } from "./boxes/veil.js";
 import { begin, clock, hold } from "./browser/clock.js";
 import { edgesOf } from "./browser/edges.js";
+import { makeSound } from "./browser/processor.js";
 import { screen } from "./browser/screen.js";
 import { releaseSamples } from "./browser/sound.js";
 import { finish, runFrame, trouble } from "./browser/tasks.js";
@@ -80,6 +81,8 @@ const decodeByItself = (source, ...details) =>
 
 /** Runs one frame of the game, which will be seen at `now` (seconds). */
 export function turn(now, { canvas }) {
+  // What is heard goes on even while the picture stands still.
+  makeSound();
   if (isBusy()) {
     hold();
     return;
@@ -138,7 +141,8 @@ const NOTE =
   "position: fixed; inset: 0; z-index: 9999; display: grid; place-items: center; padding: 24px; margin: 0; " +
   "background: #10161a; color: #f1ebdd; font-family: sans-serif; font-size: 18px; text-align: center;";
 
-function sayInstead(words) {
+/** Puts a sentence in the place of the page. */
+export function sayInstead(words) {
   const { document } = window;
   const note = document.createElement("p");
   note.setAttribute("style", NOTE);

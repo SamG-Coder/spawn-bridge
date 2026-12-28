@@ -18,6 +18,26 @@ const THREE = {
 const isThree = (value) =>
   typeof value === "object" && Object.entries(value).every(([name, size]) => THREE[name]?.(size) ?? false);
 
+/** Things for sale. Their names end up in an address, and Spawn counts in whole Spoins. */
+const GOODS = {
+  name: (value) => isText(value) && value !== "",
+  price: (value) => Number.isInteger(value) && value > 0,
+  once: (value) => typeof value === "boolean",
+};
+
+const isThing = (thing) =>
+  typeof thing === "object" &&
+  ["name", "price"].every((field) => field in thing) &&
+  Object.entries(thing).every(([field, value]) => GOODS[field]?.(value) ?? false);
+
+const isShop = (value) =>
+  typeof value === "object" &&
+  Object.entries(value).every(([id, thing]) => /^[a-z][\w-]*$/i.test(id) && isThing(thing));
+
+const isRefusal = (value) =>
+  typeof value === "object" &&
+  Object.entries(value).every(([kind, words]) => ["phone", "tablet", "computer"].includes(kind) && isText(words));
+
 /** Every setting: what it is without being said, what it has to be, and how to say so. */
 const SETTINGS = {
   page: { otherwise: "index.html", check: isText, wants: "the name of an HTML file" },
@@ -38,12 +58,19 @@ const SETTINGS = {
     wants: 'a short word in small letters, such as "my"',
   },
   keep: { otherwise: [], check: isTexts, wants: "a list of files and folders among the assets" },
+  allow: {
+    otherwise: [],
+    check: (value) => isTexts(value) && value.every((word) => word.length > 2),
+    wants: "a list of words with three letters or more that others may read",
+  },
+  bare: { otherwise: false, check: (value) => typeof value === "boolean", wants: "true or false" },
   options: { otherwise: null, check: isText, wants: "the name of a module in the overrides" },
   three: {
     otherwise: false,
     check: (value) => typeof value === "boolean" || isThree(value),
     wants: "true, or an object such as { texture: 1024, shadow: 4096 }",
   },
+  traced: { otherwise: false, check: (value) => typeof value === "boolean", wants: "true or false" },
   query: { otherwise: "", check: (value) => /^(\?.*)?$/.test(value), wants: 'a text such as "?debug"' },
   players: {
     otherwise: 8,
@@ -55,6 +82,8 @@ const SETTINGS = {
     check: (value) => typeof value === "object" && value !== null && !Array.isArray(value),
     wants: "an object such as { wins: { name: \"Wins\" } }",
   },
+  notFor: { otherwise: {}, check: isRefusal, wants: 'an object such as { phone: "Please play this on a computer." }' },
+  shop: { otherwise: {}, check: isShop, wants: 'an object such as { hat: { name: "Straw hat", price: 20 } }' },
 };
 
 /** Fills in what is missing. Throws when something cannot be meant that way. */
@@ -69,6 +98,7 @@ export function complete(said, folder) {
     if (value !== null && value !== otherwise && !check(value)) throw new Error(`"${name}" has to be ${wants}`);
     settings[name] = value;
   }
+  if (settings.three && settings.traced) throw new Error('"three" and "traced" draw the same place: take one of them');
   const at = (name) => path.resolve(folder, name);
   return {
     ...settings,

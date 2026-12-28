@@ -145,7 +145,7 @@ cut into pieces of 64, so that everything of a kind is drawn with one call, in w
 | [`shapes.js`](../bridge/three/shapes.js) | Packs corners and cuts triangles into pieces |
 | [`store.js`](../bridge/three/store.js) | Remembers what is on the graphics card, and sends what is new |
 | [`cull.js`](../bridge/three/cull.js), [`list.js`](../bridge/three/list.js) | What can be seen, and in which order |
-| [`pictures.js`](../bridge/three/pictures.js), [`texels.js`](../bridge/three/texels.js) | Pictures as layers of one size |
+| [`pictures.js`](../bridge/three/pictures.js), [`texels.js`](../bridge/gpu/texels.js) | Pictures as layers of one size |
 | [`scene.js`](../bridge/three/scene.js), [`light.js`](../bridge/three/light.js), [`tone.js`](../bridge/three/tone.js) | The shaders: corners, light, tone mapping |
 | [`solid.js`](../bridge/three/solid.js), [`leafy.js`](../bridge/three/leafy.js), [`glass.js`](../bridge/three/glass.js) | What is drawn: solid things, those with holes, those one can see through |
 | [`cast.js`](../bridge/three/cast.js), [`shade.js`](../bridge/three/shade.js) | The shadows |

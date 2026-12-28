@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const LONGEST = 120;
-const TEXT = /\.(js|css|html|md|json|yml|svg)$/;
+const TEXT = /\.(js|css|html|md|json|yml|svg|rs)$/;
 /** Written by others. */
 const SKIPPED = /(^|\/)vendor\//;
 /** Programs that look for mistakes at the same time. */
@@ -36,6 +36,7 @@ for (const name of names) {
     if (!/^(#!.*\n)?(\/\/|\/\*\*|export default)/.test(text)) say("does not begin by saying what it is for");
     scripts.push([text, say]);
   }
+  if (name.endsWith(".rs") && !text.startsWith("//!")) say("does not begin by saying what it is for");
   if (name.endsWith(".md")) checkLinks(name, text, say);
 }
 

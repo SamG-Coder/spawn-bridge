@@ -1,3 +1,3 @@
-// What the game keeps between visits, on the thing of whoever plays. These are the bytes of a text: Spawn checks every
-// text before another device may read it, and until then the game would believe that somebody has never played.
+// Where games of an older bridge have kept what a player has saved: on the thing of theirs that everybody in the room
+// receives. It is moved from there, see `../page/browser/kept.js`.
 export const schema = { data: "u8[]" };

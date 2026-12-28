@@ -1,10 +1,11 @@
 # Testing
 
-Three tools, each of which can be used without the others:
+Four tools, each of which can be used without the others:
 
 1. **The stand** plays a packed game in your browser, without Spawn.
 2. **`spawn-bridge try`** plays a scenario in the browser and through the bridge, and compares the pictures.
 3. **The browser driver** opens the Chrome, Edge or Chromium on your computer and plays any page.
+4. **The card** draws passes and shaders that were written for Spawn on an ordinary page.
 
 They need no account, no connection and no packages.
 
@@ -20,7 +21,9 @@ It packs the game into `.spawn-bridge/stand` and serves it together with a small
 | --- | --- |
 | `/` | Plays as Ada in the room "main" |
 | `/?player=Ben` | Plays as Ben. Open as many tabs as you like |
+| `/?player=` | Plays as a guest, without a name |
 | `/?room=other` | Another room |
+| `/?room=other&invited=Ada` | The same, for somebody whom Ada has invited |
 
 Only your own computer can reach it. After a change, start it again: it packs only once.
 
@@ -32,10 +35,12 @@ Only your own computer can reach it. After a change, start it again: it packs on
 | Boxes | elements of the browser with the same styles | Spawn's own. Lines may break elsewhere by a pixel |
 | 2D canvases | yes | yes |
 | Whole boxes that fade over a canvas | faded by the browser | faded by a shader |
-| Shaders, WebGPU | **no** | yes |
+| Shaders, WebGPU | **no**, but see [the card](#the-card) | yes |
 | Other players | tabs of the same browser, at once | over the network, after about 90 ms |
 | Leaderboards | in memory, gone when the stand stops | kept |
 | `localStorage` | kept by your browser, by the name of the player | kept by Spawn |
+| Things [for sale](shop.md) | a window that takes no money. Kept by your browser | Spawn's window, for Spoins |
+| Things that are for their player alone | not sent to the others | the same |
 | Who may change what | everybody everything | strict |
 | Spawn's own page around the game | no | yes |
 
@@ -86,6 +91,7 @@ For each display there is one picture with every shot three times: the browser, 
 | `tolerance` | `0.02` | The share of pixels that may differ |
 | `language` | `"en-US"` | What the browser asks for |
 | `players` | `1` | How many people play, at most 8 |
+| `refuses` | `{}` | Files that the server refuses at first, and how often: see [below](#a-server-that-refuses-files) |
 
 `shot(name, page)` takes a picture, of the first player if you do not say. Errors on the page, and whatever it writes
 with `console.error`, count as trouble.
@@ -109,6 +115,38 @@ export default {
   },
 };
 ```
+
+### Two versions of a game
+
+After a change to a game that runs on Spawn already, the question is what looks different from before. Every `stand` and
+`try` packs into `.spawn-bridge/stand`. Copy that folder before the change, and compare with it afterwards:
+
+```sh
+npx spawn-bridge try scenario.js
+cp -r .spawn-bridge/stand .spawn-bridge/before
+# … change something …
+npx spawn-bridge try scenario.js --against .spawn-bridge/before
+```
+
+Both then play in the stand, side by side. Each `shot(name)` is one moment, and the picture shows it before, after, and
+what differs. `place` is `"bridge"` in both. This also works for a new version of the bridge.
+
+### A server that refuses files
+
+Now and then a server answers with an error, and Spawn's does so mostly right after an update. Does your game go on?
+
+```js
+export default {
+  refuses: { "levels/1.json": 2, "game/main.js": 1 },
+  async run({ page }) {
+    await page.find("Level 1");
+  },
+};
+```
+
+The first two times the file is answered with the error 400, and the script once. Then both arrive. Names are those of
+your game. Through the bridge it is the first piece of the file that is refused. The bridge asks again by itself, a
+browser does not: there it is your game that has to. `page.refuse()` does the same in the middle of a scenario.
 
 ### In automated checks
 
@@ -165,6 +203,7 @@ with an empty profile, which is deleted in the end, so it never touches your own
 | `wait(milliseconds)` | Waits |
 | `until(script, patience)` | Waits until a script on the page returns something true |
 | `evaluate(script, { frame })` | Runs a script on the page, or in a frame from another address |
+| `refuse(part, { times, status })` | Answers requests with `part` in the address with an error (400) a few times (2), then lets them through |
 | `resize({ width, height, scale })` | Changes the display |
 | `screenshot(file)` | Returns a PNG, and writes it if you name a file |
 | `errors`, `messages` | What went wrong, and what else was written to the console |
@@ -201,6 +240,55 @@ Both use a `page` to paint on. Any page will do.
 | `serveStand(folder, port)` | Serves a packed game in the stand |
 
 Both return `{ address, close() }`. The port 0 takes a free one, so several tests can run at the same time.
+
+## The card
+
+For those who write a [renderer](webgpu.md) in the form of Spawn's engine: files that export `buffers`, `textures`,
+`passes`, `vertexCount` and `shader`. The card runs the same files on an ordinary page with WebGPU.
+
+```sh
+npx spawn-bridge card files.js            # draws them, and says how long each pass takes
+npx spawn-bridge card files.js --check    # only looks for what Spawn refuses, without a graphics card
+npx spawn-bridge card                     # serves a page of your own beside the card
+```
+
+`files.js` is a module of yours. The passes run in the order in which it names them:
+
+```js
+import * as light from "./light.js";
+import * as show from "./show.js";
+
+export const files = { "light.js": light, "show.js": show };
+```
+
+On a page of your own, for example in a test:
+
+```js
+const { openCard } = await import("/spawn-bridge/testing/card/open.js");
+const card = await openCard({ size: [1280, 720], load: async () => (await import("/files.js")).files });
+await card.paced(now, dt);                   // one picture. `now` and `dt` are seconds
+const { bytes } = await card.picture();      // or picture("myTexture")
+```
+
+| | |
+| --- | --- |
+| `openCard({ canvas, size, load })` | Without a `canvas` the picture stays on the card. `gpu`, `on` and `canvas` are there before `load()` |
+| `frame(now, dt)` | Draws one picture |
+| `paced(now, dt, { rests })` | The same in short strips, with a rest after each, for a computer that somebody is working at |
+| `picture(name, layer)` | What the display or a texture holds: `{ width, height, format, bytes }` |
+| `times`, `longest`, `longestOf` | Milliseconds for each pass, and for the longest piece of work |
+| `errors`, `backward()` | What the browser has refused, and passes that read what only a later one writes |
+
+`--check`, or `fits(files)` from `spawn-bridge/testing`, finds a name that is declared twice, a shader with more than 8
+storage buffers, targets with more than 32 bytes for a pixel, passes that wait for each other in a circle, and textures
+that Spawn cannot bind. Spawn itself leaves such a pass out and says little.
+
+It imitates only what a renderer declares by itself. Spawn's own cameras, lights and things are not there, and
+`fn vertex` gets no thing. Whether Spawn draws the same can only be seen in a private preview.
+
+Without a graphics card the processor can do its work: slowly, but enough for small pictures in automated checks. See
+[the test of the card](../test/browser/card.test.js), which opens the browser with
+`["--enable-unsafe-webgpu", "--use-webgpu-adapter=swiftshader"]`.
 
 ## Rendering, and tests that need a graphics card
 

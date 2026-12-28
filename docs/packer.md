@@ -95,10 +95,64 @@ export async function prepare() {
 }
 ```
 
+## Workers
+
+Spawn's server only finds the script of a worker whose whole name stands in the call. The packer writes it there, if
+your script begins the worker in one of these ways:
+
+```js
+new Worker(new URL("./sums.js", import.meta.url), { type: "module" });
+new Worker("sums.js", { type: "module" });
+```
+
+The first is seen from the script, the second from the folder of the page, as in every browser. What it imports is
+followed. All of it goes into the folder `workers`, as it is: nothing stands in for the browser there. So a worker cannot
+`fetch` the files of the game. Let the page load them, and hand the worker their bytes. A name that is put together
+while the game runs cannot be found, and such a worker does not begin.
+
+What the packer makes of this has been tested in the stand, not yet on Spawn itself.
+
+Be ready for a worker that does not come: [`helpers.js`](../bridge/files/press/helpers.js) begins it again, and does its
+work on the page if that is no use.
+
 ## Files
 
 See [Files](files.md) for where they end up. Pieces are named after what is in them, so the same file always has the
 same name, and a changed one another.
+
+## What tells of you
+
+Everybody can read what lies on Spawn. Files know more about their makers than one thinks: a compiler writes the paths
+of its sources into a `.wasm`, a paint program the name of its owner into a picture. So `pack` looks through all files
+of the game and through the folder for Spawn, and says where it has found one of these:
+
+- a folder of this computer, such as `C:\Users\…`, `/Users/…` or `/home/…/`
+- your name on this computer and the computer's own, and the name and the mail address in git's settings
+- keys and tokens that can be told by their beginning, such as those of AWS, GitHub, Google, npm, OpenAI, Slack and
+  Stripe, private keys, and passwords in addresses
+
+With `store: "store"` nothing is uploaded then. Names are the exception: they are only said, because many makers want
+theirs in the game. With `"folder"` you still have it in your hands: do not `git push`.
+
+```text
+  game_bg.wasm, byte 103412: the folder of a user, "C:\Us…", and 41 more
+  git, the next commit: the mail address in git's settings, "me@…"
+```
+
+`spawn-bridge traces` only looks and sends nothing, and `spawn-bridge traces <folder>` does so with any folder. It ends
+with the exit code 1 if there is something, so it can be a step before `git push`.
+
+| Found | What helps |
+| --- | --- |
+| Folders in a `.wasm` of Rust | Build with `RUSTFLAGS="--remap-path-prefix=<folder>=src"`, for your folder and that of cargo |
+| Folders and names of functions in a `.wasm` | [`bare`](configuration.md#bare) takes the names out. Texts of the program itself stay |
+| Names in pictures and sounds | Save them without what programs call metadata |
+| Your mail address in commits | `git config user.email` in the clone, with an address that everybody may read |
+| A key | Take it out, and make a new one if it has been anywhere already. A game cannot keep a secret |
+| Something that everybody may read, such as your name under "made by" | [`allow`](configuration.md#allow) |
+
+It cannot find everything: neither names shorter than four letters, nor passwords that look like any other word, nor
+what is packed inside of a file, as in a `.zip`.
 
 ## What is removed
 

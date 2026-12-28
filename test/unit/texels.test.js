@@ -2,7 +2,7 @@
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { levelsOf, resized, smaller } from "../../bridge/three/texels.js";
+import { levelsOf, resized, smaller } from "../../bridge/gpu/texels.js";
 
 const noise = (texels) => Uint8Array.from({ length: texels * 4 }, (_, n) => (n * 7919 + (n >> 3) * 31) % 256);
 

@@ -9,6 +9,8 @@ import { Results } from "./results.js";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 
+const CONFIG = "world.config.yaml";
+
 const TYPES = {
   ...{ ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".html": "text/html" },
   ...{ ".json": "application/json", ".txt": "text/plain", ".png": "image/png", ".wasm": "application/wasm" },
@@ -21,25 +23,38 @@ function readTools(folder) {
   return names.split(",").map((name) => name.trim()).filter((name) => name && name !== "boot");
 }
 
-/** What a player owns, by the names of the properties. */
+/** The things that every player has: their properties by name, and whether they are for their player alone. */
 function readPlayer(folder) {
-  const text = fs.readFileSync(path.join(folder, "you.yml"), "utf8");
-  return Object.fromEntries(
-    [...text.matchAll(/^ {2}(\S+\/\S+):\s*\{(.*)\}/gm)].map(([, name, fields]) => [name, readFields(fields)]),
-  );
+  const blocks = fs.readFileSync(path.join(folder, "you.yml"), "utf8").split(/^(?=\w+:)/m);
+  return blocks.filter((block) => /^ {2}per: player$/m.test(block)).map((block) => ({
+    isPrivate: /^ {2}private: true$/m.test(block),
+    properties: Object.fromEntries(
+      [...block.matchAll(/^ {2}(\S+\/\S+):\s*\{(.*)\}/gm)].map(([, name, fields]) => [name, readFields(fields)]),
+    ),
+  }));
 }
 
+const FIELD = /(\w+):\s*("(?:[^"\\]|\\.)*"|[^,]+)/g;
 const readFields = (text) =>
-  Object.fromEntries([...text.matchAll(/(\w+):\s*([^,]+)/g)].map(([, name, value]) => [name, JSON.parse(value)]));
+  Object.fromEntries([...text.matchAll(FIELD)].map(([, name, value]) => [name, JSON.parse(value)]));
+
+/** What is for sale. Spawn finds it in the same file, whatever the game believes. */
+function readGoods(folder) {
+  const [, lines = ""] = /^sell:\n((?: .*\n?)*)/m.exec(fs.readFileSync(path.join(folder, CONFIG), "utf8")) ?? [];
+  const things = [...lines.matchAll(/^ {2}([\w-]+):\s*\{(.*)\}/gm)];
+  return Object.fromEntries(things.map(([, id, fields]) => [id, readFields(fields)]));
+}
 
 function pageFor(folder, address) {
   const properties = filesIn(path.join(folder, "bridge", "things")).map((name) => `bridge/things/${name.slice(0, -3)}`);
   const facts = {
     room: address.searchParams.get("room") ?? "main",
     player: address.searchParams.get("player") ?? "Ada",
+    invited: address.searchParams.get("invited"),
     properties: [...properties, "bridge/page/boxes/box", "bridge/page/boxes/veil", "bridge/page/picture"],
     tools: readTools(folder),
     you: readPlayer(folder),
+    sells: readGoods(folder),
   };
   const page = fs.readFileSync(path.join(HERE, "stand.html"), "utf8");
   return page.replace("{{facts}}", () => JSON.stringify(facts).replaceAll("<", "\\u003c"));
@@ -63,7 +78,8 @@ export async function serveFolder(folder, port = 0) {
   return listen((request, response) => sendFile(response, folder, new URL(request.url, "http://localhost")), port);
 }
 
-function sendFile(response, folder, { pathname }) {
+/** Answers with a file of a folder. */
+export function sendFile(response, folder, { pathname }) {
   const name = decodeURIComponent(pathname.slice(1)) || "index.html";
   const file = fileIn(folder, name.endsWith("/") ? `${name}index.html` : name);
   if (!file && name === "favicon.ico") {
@@ -102,7 +118,7 @@ export async function serveStand(folder, port = 0) {
 }
 
 /** Only this computer can reach the server. */
-async function listen(answer, port) {
+export async function listen(answer, port) {
   const server = http.createServer((request, response) => {
     Promise.resolve(answer(request, response)).catch((error) => {
       console.error(error);

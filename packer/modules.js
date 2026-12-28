@@ -6,21 +6,24 @@ import { adapt } from "./adapt.js";
 /**
  * Follows the imports of some modules. `read(name)` returns the text of a file, by its name seen from the folder of the
  * page. `known` has the files behind names such as "three", as the page's import map says. Returns the finished scripts
- * by their names, and the other files they load.
+ * by their names, those of `workers` for themselves, and the other files they load.
  */
 export function gather(entries, read, known = {}) {
-  const scripts = new Map();
+  const [scripts, workers] = [new Map(), new Map()];
   const files = new Set();
-  const waiting = [...entries];
+  const waiting = entries.map((name) => [name, false]);
   while (waiting.length > 0) {
-    const name = waiting.pop();
-    if (scripts.has(name)) continue;
-    const { text, imports, files: named } = adapt(read(name), name, (specifier) => lookUp(specifier, name, known));
-    scripts.set(name, text);
-    for (const specifier of imports) waiting.push(resolve(lookUp(specifier, name, known) ?? specifier, name));
+    const [name, isBeside] = waiting.pop();
+    const own = isBeside ? workers : scripts;
+    if (own.has(name)) continue;
+    const other = (specifier) => lookUp(specifier, name, known);
+    const { text, imports, files: named, workers: begun } = adapt(read(name), name, other, isBeside);
+    own.set(name, text);
+    for (const specifier of imports) waiting.push([resolve(other(specifier) ?? specifier, name), isBeside]);
+    for (const worker of begun) waiting.push([worker, true]);
     for (const file of named) files.add(path.posix.join(path.posix.dirname(name), file));
   }
-  return { scripts, files: [...files] };
+  return { scripts, workers, files: [...files] };
 }
 
 /** The file that an import map has for a name, seen from the script `from`. Null if it has none. */
