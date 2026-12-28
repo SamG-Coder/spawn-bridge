@@ -63,7 +63,8 @@ export async function serveFolder(folder, port = 0) {
   return listen((request, response) => sendFile(response, folder, new URL(request.url, "http://localhost")), port);
 }
 
-function sendFile(response, folder, { pathname }) {
+/** Answers with a file of a folder. */
+export function sendFile(response, folder, { pathname }) {
   const name = decodeURIComponent(pathname.slice(1)) || "index.html";
   const file = fileIn(folder, name.endsWith("/") ? `${name}index.html` : name);
   if (!file && name === "favicon.ico") {
@@ -102,7 +103,7 @@ export async function serveStand(folder, port = 0) {
 }
 
 /** Only this computer can reach the server. */
-async function listen(answer, port) {
+export async function listen(answer, port) {
   const server = http.createServer((request, response) => {
     Promise.resolve(answer(request, response)).catch((error) => {
       console.error(error);

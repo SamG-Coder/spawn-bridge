@@ -138,6 +138,7 @@ A game that uses 2D canvases as well begins with a copy of the [original](../bri
 
 ## Testing it
 
-The stand does not run shaders. Use it for everything around the picture, and a private preview for the picture itself.
+The stand does not run shaders. Use it for everything around the picture. Your twins can be drawn without Spawn by
+[the card](testing.md#the-card), which also finds what Spawn would refuse. A private preview has the last word.
 Compare the two at the same moment of the game, with a game that can hold still: see
 [Testing](testing.md#a-game-that-never-looks-the-same-twice).

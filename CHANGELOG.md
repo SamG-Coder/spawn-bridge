@@ -32,6 +32,9 @@ version may break things, and says so here.
 - Files that do not arrive are asked for five times within half a minute, instead of three times within six seconds.
 - Calling `preventDefault()` on `pointerup` or `pointercancel` no longer sends the next touch to the previous target.
 
+- **The card**: `spawn-bridge card` draws passes and shaders that were written for Spawn on an ordinary page, and with
+  `--check` finds what Spawn would refuse, without a graphics card. See [Testing](docs/testing.md#the-card).
+
 ## 0.1.0
 
 The first public version.

@@ -106,3 +106,10 @@ the bridge uses them. Boxes become `<div>`s in `boxes.js`, other players are oth
 results is SQLite in memory (`results.js`).
 
 It checks nothing that Spawn would forbid. That is what `spawn preview --check` is for.
+
+## The card
+
+`testing/card/` runs files with passes and shaders on an ordinary page. `gather.js` takes them apart and `link.js` puts
+together the WGSL of each entry point from one space of names, as Spawn does. `entry.js` writes the lines around it,
+`store.js` keeps buffers and textures, and `plain.js` runs the passes. `fits.js` uses the first two in Node.js, to look for
+what Spawn refuses.

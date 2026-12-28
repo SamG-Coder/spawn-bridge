@@ -3,10 +3,13 @@
 
 import fs from "node:fs";
 import path from "node:path";
+import { pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
 import { pack } from "../packer/pack.js";
 import { readSettings, SETTINGS_FILE } from "../packer/settings.js";
 import { THINGS } from "../packer/world.js";
+import { feign, fits } from "../testing/card/fits.js";
+import { serveCard } from "../testing/card/server.js";
 import { play, readScenario } from "../testing/scenario.js";
 import { serveStand } from "../testing/stand/server.js";
 
@@ -16,6 +19,7 @@ const HELP = `spawn-bridge: runs web games on Spawn without rewriting them
   spawn-bridge pack                 pack the game into the clone of your Spawn game
   spawn-bridge stand                pack it, and play it here without Spawn
   spawn-bridge try <scenario.js>    pack it, play a scenario in the browser and through the bridge, and compare
+  spawn-bridge card [files.js]      draw passes and shaders of Spawn's form on an ordinary page, without Spawn
   spawn-bridge help                 show this
 
 Options
@@ -24,6 +28,7 @@ Options
   --port <number>    where the stand is to be found (4173)
   --into <folder>    where the pictures of a scenario go (.spawn-bridge/pictures)
   --show             let a scenario be watched
+  --check            with card: only look for what Spawn refuses, which needs no graphics card
 
 The guides are in docs/, beginning with docs/getting-started.md.`;
 
@@ -79,7 +84,29 @@ const COMMANDS = {
     say(`pictures are in ${into}`);
     if (troubles.length > 0 || results.some(({ isGood }) => !isGood)) process.exitCode = 1;
   },
+
+  async card({ game, port, check: isCheck }, [file]) {
+    const folder = path.resolve(game);
+    const name = file && path.relative(folder, path.resolve(file));
+    if (name?.startsWith("..")) throw new Error(`${file} lies outside of ${folder}. Say with --game what to serve`);
+    if (isCheck && !file) throw new Error("say which files to look at: spawn-bridge card files.js --check");
+    if (isCheck) return check(path.resolve(file));
+    const { address } = await serveCard(folder, { files: name, port: Number(port) });
+    say(`drawing at ${address}`);
+    say("press Ctrl+C to stop");
+  },
 };
+
+/** Imports a module with files of Spawn's form, and looks through them. */
+async function check(file) {
+  feign();
+  const { files } = await import(pathToFileURL(file));
+  if (!files) throw new Error(`${file} exports no files`);
+  const { wrong, most } = fits(files);
+  for (const words of wrong) say(`refused  ${words}`);
+  say(`${Object.keys(files).length} files, at most ${most.count} storage buffers (${most.label})`);
+  if (wrong.length > 0) process.exitCode = 1;
+}
 
 async function settingsFor({ game, out }) {
   const settings = await readSettings(game);
@@ -109,6 +136,7 @@ const { values, positionals } = parseArgs({
     port: { type: "string", default: "4173" },
     into: { type: "string" },
     show: { type: "boolean", default: false },
+    check: { type: "boolean", default: false },
     help: { type: "boolean", short: "h", default: false },
   },
 });
