@@ -48,6 +48,8 @@ What we have found out while bringing games to Spawn, and what the bridge does a
   So the bridge stores bytes: a text would seem to be empty, and the game would begin anew.
 - What is new in `you.yml` reaches only those who have never played before. Everybody else needs it added by a script.
 - `me.name` may come late, and others may not see it. The bridge writes it onto the player's thing.
+- `room.join("private")` leads into a room whose name nobody can guess, `room.join("main")` back to the common one, and
+  `page.invited` says who has invited this player. That is what the reference says. We have not tried it.
 - A change takes around 90 ms to reach the others, sometimes 200 ms.
 - An account is one player, no matter in how many windows. Guests may be alone in the build room.
 

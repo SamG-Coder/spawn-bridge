@@ -35,6 +35,11 @@ version may break things, and says so here.
   that. A `you.yml` of your own needs the new thing: the packer tells the lines. See [Files](docs/files.md#saving).
 - **Things for sale**: `shop` in the settings, and `window.host.shop` in the game. Players pay in Spawn's own window. The
   stand has one that takes no money. Not tried on Spawn yet. See [Things for sale](docs/shop.md).
+- **Seeing others move**: `room.track()` shows numbers such as places and angles, and moves those of the others smoothly.
+  Other versions of the game and players who are gone are left out.
+- **Private rooms**: `room.goPrivate()`, `room.isPrivate()`, `room.isInvited()` and `room.leave()`. Not tried on Spawn yet.
+  See [Multiplayer](docs/multiplayer.md#a-place-of-ones-own).
+- Names of players are one line of plain text, without signs that turn around what follows them.
 - Calling `preventDefault()` on `pointerup` or `pointercancel` no longer sends the next touch to the previous target.
 
 ## 0.1.0

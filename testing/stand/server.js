@@ -50,6 +50,7 @@ function pageFor(folder, address) {
   const facts = {
     room: address.searchParams.get("room") ?? "main",
     player: address.searchParams.get("player") ?? "Ada",
+    invited: address.searchParams.get("invited"),
     properties: [...properties, "bridge/page/boxes/box", "bridge/page/boxes/veil", "bridge/page/picture"],
     tools: readTools(folder),
     you: readPlayer(folder),

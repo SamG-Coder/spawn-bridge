@@ -1,5 +1,5 @@
-// Stands in for the windows that Spawn lays over a game: the one in which players buy something, and the one in which
-// they sign in. No money is needed here, and the window says so.
+// Stands in for the windows that Spawn lays over a game: those in which players buy something, sign in and invite
+// somebody. No money is needed here, and the window says so.
 
 /** What a press can be. Spawn opens its windows only while the browser is handling one. */
 const PRESS = /^(pointer|mouse|touch|key|click)/;
@@ -12,12 +12,23 @@ const LOOK =
   "margin: auto; max-width: 320px; padding: 20px; border: 0; border-radius: 12px; background: #ffffff; " +
   "color: #1c1f24; font: 16px sans-serif; text-align: center;";
 
+/** The browser's own. The game gets another one under this name. */
+const openTab = globalThis.open.bind(globalThis);
+
 /**
  * Returns Spawn's `open(address)` for whoever plays. `sells` are the things in `world.config.yaml`, and `buys(id)`
  * hears of what has been bought.
  */
 export function windowsFor({ me, sells, buys }) {
   const kinds = {
+    invite() {
+      const address = new URL(location.pathname, location.href);
+      const player = me.name === "Ben" ? "Ada" : "Ben";
+      for (const [name, value] of Object.entries({ player, room: room.name, invited: me.name })) {
+        address.searchParams.set(name, value);
+      }
+      show("Invite a friend", address.href, "Open it here", () => openTab(address));
+    },
     buy(id) {
       const thing = sells[id];
       if (!thing) return console.error(`world.config.yaml does not sell "${id}"`);

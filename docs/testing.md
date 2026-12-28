@@ -22,6 +22,7 @@ It packs the game into `.spawn-bridge/stand` and serves it together with a small
 | `/?player=Ben` | Plays as Ben. Open as many tabs as you like |
 | `/?player=` | Plays as a guest, without a name |
 | `/?room=other` | Another room |
+| `/?room=other&invited=Ada` | The same, for somebody whom Ada has invited |
 
 Only your own computer can reach it. After a change, start it again: it packs only once.
 

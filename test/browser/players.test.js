@@ -96,3 +96,38 @@ test("things for sale", async (t) => {
     assert.equal(await page.evaluate("location.search"), "?player=Ada");
   });
 });
+
+test("a visit", async (t) => {
+  const { open, browser } = await stand(t, "test/pages/fair", "Fair");
+  const invite = `document.querySelector("dialog p")?.textContent`;
+
+  await t.test("leads into a room of one's own, and an invited friend gets there", async () => {
+    const [ada, stranger] = [await open(), await open({}, "?player=Cleo")];
+    assert.equal(await inGame(ada, "window.host.room.isPrivate()"), false);
+    await inGame(ada, "window.host.room.goPrivate() && null").catch(() => {});
+    await ada.until(`location.search.includes("room=private-")`);
+    await ada.find("Fair");
+    assert.deepEqual(await inGame(ada, "[window.host.room.isPrivate(), window.host.room.isInvited()]"), [true, false]);
+    // Only a press opens the window. This page has a button for something else, whose listener is borrowed here.
+    await inGame(ada, 'void window.document.addEventListener("click", window.host.room.invite, { once: true })');
+    await ada.press("Fair");
+    const ben = await browser.page();
+    await ben.goto(await ada.until(invite));
+    await ben.find("Fair");
+    assert.deepEqual(await inGame(ben, "[window.host.room.isPrivate(), window.host.room.isInvited()]"), [true, true]);
+
+    const names = (page) => inGame(page, "window.host.room.people().map(({ name }) => name).join()");
+    const show = (x) => `void setInterval(() => (window.track ??= window.host.room.track()).show([${x}]), 16)`;
+    await Promise.all([inGame(ada, show(3)), inGame(ben, show(4))]);
+    const seen = "(window.track.others()[0] ?? {}).numbers";
+    await ada.until(`import("/bridge/page/browser/window.js").then(({ window }) => (${seen})?.[0] === 4)`);
+    await ben.until(`import("/bridge/page/browser/window.js").then(({ window }) => (${seen})?.[0] === 3)`);
+    assert.deepEqual([await names(ada), await names(stranger)], ["Ada,Ben", "Cleo"]);
+
+    await inGame(ben, "window.host.room.leave() && null").catch(() => {});
+    await ben.until(`location.search.includes("room=main")`);
+    await ben.find("Fair");
+    assert.equal(await inGame(ben, "window.host.room.isInvited()"), false);
+    await ada.until(`import("/bridge/page/browser/window.js").then(({ window }) => !(${seen}))`);
+  });
+});

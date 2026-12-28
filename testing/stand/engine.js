@@ -10,7 +10,7 @@ import { having, remove, Thing, world } from "./things.js";
 import { standThree } from "./three.js";
 import { windowsFor } from "./windows.js";
 
-const { room: roomName, player: playerName, properties, tools, you, sells } = JSON.parse(
+const { room: roomName, player: playerName, invited, properties, tools, you, sells } = JSON.parse(
   document.querySelector("#facts").textContent,
 );
 const [stage, picture] = ["#stage", "#picture"].map((name) => document.querySelector(name));
@@ -45,6 +45,14 @@ const canvas = {
   requestPointerLock: (options) => stage.requestPointerLock(options),
 };
 
+/** Spawn makes a room when somebody first goes there. The kind "private" gets a name that nobody can guess. */
+function join(kind) {
+  const words = new URLSearchParams(location.search);
+  words.set("room", kind === "private" ? `private-${crypto.randomUUID()}` : kind);
+  words.delete("invited");
+  location.search = words;
+}
+
 /** The names that Spawn gives to every file of a game. */
 Object.assign(globalThis, {
   me,
@@ -55,7 +63,8 @@ Object.assign(globalThis, {
   destroy: remove,
   on: (event, react) => (listeners[event] ??= []).push(react),
   changed: () => [],
-  room: { name: roomName, maxPlayers: null, rejoin: () => location.reload() },
+  room: { name: roomName, maxPlayers: null, join, rejoin: () => location.reload() },
+  page: { invited },
   files: { bytes: loadBytes },
   open: windowsFor({ me, sells, buys }),
   mainCamera: null,
