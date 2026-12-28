@@ -17,11 +17,17 @@ const TOLD = 3;
 /** Probes at most, and how many of them have their turn in a picture: usually, and on a card that gets less to do. */
 const PROBES = 4096;
 const TURNS = [768, 192];
-/** Rounds of the probes that count: while all stays, and after the light has changed. */
+/** Rounds of the probes that count together: while all stays, while things move, and while the light changes. */
 const ROUNDS = 100;
-const ANEW = 5;
+const MOVING = 24;
+const CHANGING = 4;
+/**
+ * After a change the rounds that count together grow by one in so many rounds, and the first of them count alone. What
+ * is left of the old light goes from wall to wall and comes back in each round: a faster growth would keep it for long.
+ */
+const GROWS = 8;
 /** So many rounds later the light has settled, and pictures may be laid on each other for good. */
-const SETTLED = 8;
+const SETTLED = 16;
 /** Looks into a pixel before they begin again: while something moves, and while all rests. */
 const LOOKS = [16, 128];
 /** Texels along each side of a picture, unless the game says so. */
@@ -165,7 +171,7 @@ export class Renderer {
     const isStill = place === this.#camera && !hasMoved && this.#sinceLight > SETTLED * this.#roundOf();
     this.#rested = isStill ? this.#rested + 1 : 0;
     this.#camera = place;
-    this.#tell(camera, { size, dt, sun, sky, around, lamps });
+    this.#tell(camera, { size, dt, sun, sky, around, lamps, hasMoved });
     this.pace?.ticks(now, { hides: this.#rested === 0 });
     this.#last = now;
     this.#fresh = Math.max(this.#fresh - 1, 0);
@@ -184,7 +190,14 @@ export class Renderer {
     return Math.ceil(this.#grid.all / this.#turns());
   }
 
-  #tell({ at, towards, up = [0, 1, 0], field = 50 }, { size, dt, sun, sky, around, lamps }) {
+  /** How many rounds of the probes the next one is added to. */
+  #roundsThatCount(hasMoved) {
+    const since = this.#sinceLight / this.#roundOf();
+    if (since < 1) return CHANGING;
+    return Math.min(Math.floor((since - 1) / GROWS), hasMoved ? MOVING : ROUNDS);
+  }
+
+  #tell({ at, towards, up = [0, 1, 0], field = 50 }, { size, dt, sun, sky, around, lamps, hasMoved }) {
     const [width, height] = size;
     const ahead = unit(subtract(towards, at));
     const right = unit(cross(ahead, up));
@@ -216,7 +229,7 @@ export class Renderer {
       [...around, 0],
       [...start, step],
       [0, 0, 0, 0],
-      [0, 0, this.#sinceLight < 3 * this.#roundOf() ? ANEW : ROUNDS, Math.max(20 * lit, 1e-3)],
+      [0, 0, this.#roundsThatCount(hasMoved), Math.max(20 * lit, 1e-3)],
     ];
     numbers.set(rows.flat());
     this.#number++;

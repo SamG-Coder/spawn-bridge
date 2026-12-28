@@ -45,7 +45,7 @@ test("rays find light, shadows and what a mirror shows", async (t) => {
     };
     const lit = await draws(16);
     scene.lamps = [];
-    const dark = await draws(24);
+    const dark = await draws(70);
     return { lit, dark, errors: card.errors, backward: card.backward() };
   });
   const { lit, dark } = drawn;
@@ -54,6 +54,8 @@ test("rays find light, shadows and what a mirror shows", async (t) => {
   assert.ok(lit.shade[1] < 0.5 * lit.lit[1], `the block throws a shadow: ${lit.shade}`);
   assert.ok(lit.mirrored[0] > 150 && lit.mirrored[1] < 90, `the mirror shows what is red: ${lit.mirrored}`);
   assert.ok(dark.lit[1] < 0.3 * lit.lit[1], `without the lamp it gets dark: ${dark.lit}`);
+  // The shade had its light from around corners. That goes out as well, and does not linger.
+  assert.ok(lit.shade[1] > 30 && dark.shade[1] < 4, `in the shade too: ${lit.shade}, then ${dark.shade}`);
   assert.ok(dark.mirrored[0] > 150, `but for what glows: ${dark.mirrored}`);
   assert.deepEqual(page.errors, []);
 });
