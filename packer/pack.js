@@ -4,6 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { listingModule, pack as packFiles, readListing, upload, written } from "./archives.js";
+import { bare, isWasm } from "./bare.js";
 import { filesIn, Folder } from "./folder.js";
 import { gather } from "./modules.js";
 import { readPage } from "./page.js";
@@ -34,7 +35,11 @@ export async function pack(settings, say = () => {}) {
   );
   const styles = [page.styles, ...settings.styles.map((name) => readStyles(name, load, page.files))].join("\n");
   const assets = new Set([...page.files, ...files, ...settings.assets.flatMap((name) => expand(root, name))]);
-  const named = [...assets].sort().map((name) => [nameOf(name), load(name)]);
+  const loadAsset = (name) => {
+    const bytes = load(name);
+    return settings.bare && isWasm(bytes) ? bare(bytes) : bytes;
+  };
+  const named = [...assets].sort().map((name) => [nameOf(name), loadAsset(name)]);
   const { listing, archives } = packFiles(named, settings.store, keptFor(settings, root));
 
   const out = new Folder(settings.out);

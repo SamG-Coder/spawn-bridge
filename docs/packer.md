@@ -124,6 +124,7 @@ with the exit code 1 if there is something, so it can be a step before `git push
 | Found | What helps |
 | --- | --- |
 | Folders in a `.wasm` of Rust | Build with `RUSTFLAGS="--remap-path-prefix=<folder>=src"`, for your folder and that of cargo |
+| Folders and names of functions in a `.wasm` | [`bare`](configuration.md#bare) takes the names out. Texts of the program itself stay |
 | Names in pictures and sounds | Save them without what programs call metadata |
 | Your mail address in commits | `git config user.email` in the clone, with an address that everybody may read |
 | A key | Take it out, and make a new one if it has been anywhere already. A game cannot keep a secret |

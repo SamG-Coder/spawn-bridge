@@ -35,6 +35,7 @@ It is a module, so it may compute things. A name that is no setting is an error,
 | [`things`](#things) | `"bridge/things/"` | What the names of the bridge's things begin with |
 | [`keep`](#keep) | `[]` | Files that stay in the store as they were last time |
 | [`allow`](#allow) | `[]` | Words about you that everybody may read |
+| [`bare`](#bare) | `false` | `true` takes names and notes out of `.wasm` files |
 | [`overrides`](#overrides) | | Files that replace those of the bridge |
 | [`options`](#options) | | A module with things for the bridge |
 
@@ -125,6 +126,15 @@ allow: ["Orla Quillfeather", "/home/player/"]
 ```
 
 A word has three letters or more. Allowing a name does not allow a folder or a mail address in which it occurs.
+
+### bare
+
+`true` takes out of all `.wasm` files what does not run: the names of functions, notes of the tools that made them, and
+tables for debuggers. The file gets smaller, and says less about how your game was built. What runs stays the same byte
+by byte.
+
+The price: when the game crashes, the console then shows `wasm-function[812]` in place of a name. Files on your
+computer are not changed, so the numbers can be looked up in the one with names.
 
 ### overrides
 

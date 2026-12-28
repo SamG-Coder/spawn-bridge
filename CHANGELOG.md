@@ -35,6 +35,7 @@ version may break things, and says so here.
 - **The packer looks for traces of you and your computer** before anything is uploaded: folders, names, the mail address
   of git, keys and tokens. With `store: "store"` it stops if it finds some. `spawn-bridge traces` only looks, and the
   setting `allow` lets words through. See [What tells of you](docs/packer.md#what-tells-of-you).
+- The setting `bare: true` takes names, notes and tables for debuggers out of `.wasm` files.
 
 ## 0.1.0
 

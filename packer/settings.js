@@ -43,6 +43,7 @@ const SETTINGS = {
     check: (value) => isTexts(value) && value.every((word) => word.length > 2),
     wants: "a list of words with three letters or more that others may read",
   },
+  bare: { otherwise: false, check: (value) => typeof value === "boolean", wants: "true or false" },
   options: { otherwise: null, check: isText, wants: "the name of a module in the overrides" },
   three: {
     otherwise: false,

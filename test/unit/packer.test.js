@@ -242,3 +242,12 @@ test("the renderer for Three.js is only there for games that want it", async (t)
   assert.match(read(deep, "world.yml"), /bridge\/three\/scene, boot\]/);
   assert.throws(() => complete({ three: { texture: 500 } }, game), /"three" has to be/);
 });
+
+test("names in WebAssembly files are taken out for games that want it", async (t) => {
+  const wasm = Buffer.from("\0asm\x01\0\0\0\0\x07\x04name\x07\0", "latin1");
+  const game = folderWith(t, { "index.html": "<body></body>", "a.wasm": wasm });
+  const packed = (said) => pack({ ...complete({ assets: ["a.wasm"], ...said }, game), out: path.join(game, "out") });
+  const [as, without] = [await packed({}), await packed({ bare: true })];
+  assert.ok(without.bytes < as.bytes);
+  assert.deepEqual(fs.readFileSync(path.join(game, "a.wasm")), wasm);
+});
