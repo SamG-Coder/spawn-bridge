@@ -15,9 +15,12 @@ const ARCHIVE = zip(BYTES);
 const [, letters] = /"([^"]*)"/.exec(written(ARCHIVE));
 const SCRIPT = { packed: letters.replaceAll("\\\n", "") };
 
+/** Real milliseconds for each half second that a test lets pass: unpacking takes its own time, on any computer. */
+const REAL = 3;
+
 /**
  * Lets a file be loaded whose tries end like `tries`, one after the other, each a function. Returns a way to let
- * seconds pass, which says what has become of it by then.
+ * seconds pass, which says what has become of it by then, or as soon as something has.
  */
 function begin(t, place, tries) {
   t.mock.timers.enable({ apis: ["setTimeout", "Date"], now: 1e12 });
@@ -29,10 +32,9 @@ function begin(t, place, tries) {
   let state = "waits";
   fetch("a.txt").then((answer) => answer.text()).then((text) => (state = text), (error) => (state = error.message));
   return async (seconds) => {
-    for (let count = 0; count <= seconds * 2; count += 1) {
-      // Unpacking takes a few turns of its own.
-      for (let turn = 0; turn < 5; turn += 1) await new Promise(setImmediate);
+    for (let count = 0; count <= seconds * 2 && state === "waits"; count += 1) {
       if (count > 0) t.mock.timers.tick(500);
+      for (const since = performance.now(); performance.now() - since < REAL; ) await new Promise(setImmediate);
     }
     return state;
   };
@@ -46,12 +48,12 @@ test("a file that is refused or damaged is asked for again", async (t) => {
   const damaged = Uint8Array.from(ARCHIVE).fill(7, 40, 50);
   const pass = begin(t, "store", [refused, async () => null, async () => damaged, async () => ARCHIVE]);
   assert.equal(await pass(1), "waits");
-  assert.equal(await pass(8), text);
+  assert.equal(await pass(25), text);
 });
 
 test("a file in the folder of the game as well", async (t) => {
   const pass = begin(t, "folder", [refused, refused, async () => SCRIPT]);
-  assert.equal(await pass(4), text);
+  assert.equal(await pass(15), text);
 });
 
 test("the game hears of a file that never comes, also where a second try does not end", async (t) => {

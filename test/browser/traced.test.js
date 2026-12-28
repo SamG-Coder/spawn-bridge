@@ -5,9 +5,9 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { Browser, serveCard } from "../../testing/index.js";
+import { BY_THE_PROCESSOR } from "./helpers.js";
 
 const PAGE = fileURLToPath(new URL("../pages/traced", import.meta.url));
-const BY_THE_PROCESSOR = ["--enable-unsafe-webgpu", "--use-webgpu-adapter=swiftshader"];
 
 test("rays find light, shadows and what a mirror shows", async (t) => {
   const [browser, server] = await Promise.all([Browser.open({ flags: BY_THE_PROCESSOR }), serveCard(PAGE)]);

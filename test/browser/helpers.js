@@ -32,3 +32,13 @@ export async function stand(t, game, begun, more = {}) {
   };
   return { browser, address: server.address, open, out };
 }
+
+/**
+ * What a browser is told so that the processor does the work of the graphics card. That can take many seconds, which a
+ * browser believes to be a card that hangs, and it would begin anew in the middle of a test.
+ */
+export const BY_THE_PROCESSOR = [
+  "--enable-unsafe-webgpu",
+  "--use-webgpu-adapter=swiftshader",
+  "--disable-gpu-watchdog",
+];
