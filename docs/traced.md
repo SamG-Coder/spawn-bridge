@@ -4,6 +4,14 @@ Your game hands over a scene: triangles, where they stand, what they are made of
 follows rays through it on the graphics card. Shadows, mirrors, glass and the light that goes around corners come out of
 that, and nothing has to be baked before.
 
+![A room with a table, a mirror, a lamp and a window, drawn by the renderer](lamplit.png)
+
+This is `examples/lamplit`, whose shapes and pictures are made by its own code. Try it on an ordinary page:
+
+```sh
+npx spawn-bridge card --game examples/lamplit
+```
+
 **What is proven, and what is not.** It runs on the [plain card](testing.md#the-card), which draws files of Spawn's form
 in a browser, and the check without a card finds nothing that Spawn refuses. An earlier form of it runs in a game on
 Spawn. This general form was not tried there yet.
@@ -92,13 +100,14 @@ Two things are up to you:
 ## What it cannot do
 
 - **Shapes that bend.** A thing moves, turns and grows as a whole. People with joints would have to be cut into pieces.
-- Normal maps, pictures of roughness, and pictures with holes, such as leaves.
+- Normal maps, pictures of roughness, and pictures with holes, such as leaves. [Pressed pictures](press.md) have to be
+  taken apart to plain colours first: the renderer keeps none of them compressed.
 - **Glass throws no shadow and gathers no light**, so there are no bright rings behind a tumbler. What glass mirrors is
   only seen on the glass itself, not in a mirror that shows it.
 - Fog, smoke, depth of field, motion blur.
 - Light around corners is as fine as its grid: 4096 places at most, never closer than 0.2 m. Small things get their dark
   corners from a short ray instead.
-- After a lamp goes on or off, the light around corners follows over some dozens of pictures.
+- After a lamp goes on or off, the light around corners follows within about a hundred pictures.
 - Whatever has just come into view is grainy for a few pictures. Fine specks stay on rough metal that mirrors something
   bright, and a little grain in mirrors.
 - The [stand](testing.md) cannot show it. Use the plain card.

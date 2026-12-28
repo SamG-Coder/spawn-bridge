@@ -9,7 +9,8 @@ version may break things, and says so here.
   Spawn's engine. See [Three.js](docs/three.md).
 - **A renderer that follows rays**: `traced: true` in the settings brings one that takes triangles, materials, lamps, a
   sun and a camera, and draws shadows, mirrors, glass and light around corners. It runs on the plain card. On Spawn only
-  an earlier form of it was tried. See [the renderer](docs/traced.md).
+  an earlier form of it was tried. See [the renderer](docs/traced.md) and
+  `examples/lamplit`.
 - **A tutorial**: [a Three.js game in ten stages](docs/tutorial.md), and the game itself, `examples/clothyard`.
 - **Import maps**: `import "three"` works if the page says which file is behind the name.
 - **Games with an older bridge of their own can move here** without losing what players have saved: `things` in the
