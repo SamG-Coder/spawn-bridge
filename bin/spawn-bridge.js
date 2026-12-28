@@ -5,6 +5,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { parseArgs } from "node:util";
 import { listed, pack } from "../packer/pack.js";
+import { copyReader, pressFile } from "../packer/press/files.js";
 import { readSettings, SETTINGS_FILE } from "../packer/settings.js";
 import { ownerOf, Search } from "../packer/traces.js";
 import { THINGS } from "../packer/world.js";
@@ -18,6 +19,7 @@ const HELP = `spawn-bridge: runs web games on Spawn without rewriting them
   spawn-bridge stand                pack it, and play it here without Spawn
   spawn-bridge try <scenario.js>    pack it, play a scenario in the browser and through the bridge, and compare
   spawn-bridge traces [folder]      look for traces of you and your computer in the game, or in any folder
+  spawn-bridge press <file>         press a model (.glb) or a picture into a small file for the game
   spawn-bridge help                 show this
 
 Options
@@ -26,6 +28,12 @@ Options
   --port <number>    where the stand is to be found (4173)
   --into <folder>    where the pictures of a scenario go (.spawn-bridge/pictures)
   --show             let a scenario be watched
+
+Options of press
+  --out <file>       what to write (the name of the model or picture, with .press at its end)
+  --step <number>    how exact places have to be, in units of the model (its longest side divided by 65536)
+  --use <word>       what a picture holds: color, data or normal (color)
+  --reader <folder>  copy the scripts that read such files into this folder of the game
 
 The guides are in docs/, beginning with docs/getting-started.md.`;
 
@@ -67,6 +75,13 @@ const COMMANDS = {
     if (found.length === 0) return say("no traces of you or your computer");
     warn(found);
     process.exitCode = 1;
+  },
+
+  async press({ out, step, use, reader }, [file]) {
+    if (!file && !reader) throw new Error("say what to press: spawn-bridge press model.glb");
+    if (step !== undefined && !(Number(step) > 0)) throw new Error('"--step" has to be a number above zero');
+    if (file) await pressFile(file, { out, use, step: step && Number(step) }, say);
+    if (reader) say(`copied ${copyReader(reader)} scripts into ${reader}. Import pressed.js from there`);
   },
 
   async stand(options) {
@@ -139,6 +154,9 @@ const { values, positionals } = parseArgs({
     port: { type: "string", default: "4173" },
     into: { type: "string" },
     show: { type: "boolean", default: false },
+    step: { type: "string" },
+    use: { type: "string", default: "color" },
+    reader: { type: "string" },
     help: { type: "boolean", short: "h", default: false },
   },
 });

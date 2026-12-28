@@ -87,7 +87,10 @@ export const listed = (traces) => traces.map((trace) => `  ${sentence(trace)}`).
 /** The files of the bridge that a game needs: the names they get, and where they are. */
 function bridgeFor({ three }) {
   const files = new Map(filesIn(BRIDGE).map((name) => [name, name]));
-  for (const name of files.keys()) if (!three && name.startsWith("three/")) files.delete(name);
+  for (const name of files.keys()) {
+    // The reader of pressed files is copied into the game itself: see `packer/press`.
+    if (name.startsWith("files/press/") || (!three && name.startsWith("three/"))) files.delete(name);
+  }
   // The page's own canvases then lie on the scene.
   if (three) files.set("page/picture.js", "three/picture.js").delete("three/picture.js");
   return files;

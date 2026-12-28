@@ -177,6 +177,7 @@ spawn-bridge pack                 pack the game into the clone of your Spawn gam
 spawn-bridge stand                pack it, and play it here without Spawn
 spawn-bridge try <scenario.js>    pack it, play a scenario in the browser and through the bridge, and compare
 spawn-bridge traces [folder]      look for traces of you and your computer in the game, or in any folder
+spawn-bridge press <file>         press a model (.glb) or a picture into a small file for the game
 spawn-bridge help                 show this
 ```
 
@@ -187,6 +188,8 @@ spawn-bridge help                 show this
 | `--port <number>` | `4173` | Where the stand is to be found |
 | `--into <folder>` | `.spawn-bridge/pictures` | Where the pictures of a scenario go |
 | `--show` | | Let a scenario be watched |
+
+`press` has options of its own: see [Pressed models and pictures](press.md#pressing).
 
 `traces` packs the game into `.spawn-bridge/stand`, looks through that and through your clone, and ends with the exit
 code 1 if it finds something. See [What tells of you](packer.md#what-tells-of-you).

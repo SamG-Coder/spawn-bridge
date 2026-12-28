@@ -110,6 +110,11 @@ followed. All of it goes into the folder `workers`, as it is: nothing stands in 
 `fetch` the files of the game. Let the page load them, and hand the worker their bytes. A name that is put together
 while the game runs cannot be found, and such a worker does not begin.
 
+What the packer makes of this has been tested in the stand, not yet on Spawn itself.
+
+Be ready for a worker that does not come: [`helpers.js`](../bridge/files/press/helpers.js) begins it again, and does its
+work on the page if that is no use.
+
 ## Files
 
 See [Files](files.md) for where they end up. Pieces are named after what is in them, so the same file always has the

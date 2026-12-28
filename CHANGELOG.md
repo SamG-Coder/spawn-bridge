@@ -36,6 +36,8 @@ version may break things, and says so here.
   of git, keys and tokens. With `store: "store"` it stops if it finds some. `spawn-bridge traces` only looks, and the
   setting `allow` lets words through. See [What tells of you](docs/packer.md#what-tells-of-you).
 - The setting `bare: true` takes names, notes and tables for debuggers out of `.wasm` files.
+- **Pressed models and pictures**: `spawn-bridge press model.glb` makes a small file of meshes and textures, and
+  `--reader` copies the scripts into the game that read it. See [Pressed models and pictures](docs/press.md).
 - **Workers**: `new Worker(new URL("./sums.js", import.meta.url), { type: "module" })` works. See
   [Workers](docs/packer.md#workers).
 

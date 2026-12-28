@@ -66,6 +66,11 @@ Uploaded files stay in the store of your game, and whoever knows their address c
 **Never pack anything secret.** The packer [looks for some of it](packer.md#what-tells-of-you), but it cannot know
 everything.
 
+## Models and pictures for the card
+
+`spawn-bridge press` makes small files of them, which a game reads quickly: see [Pressed models and
+pictures](press.md).
+
 ## Saving
 
 `localStorage` is kept for each player by Spawn, on all their devices. See
