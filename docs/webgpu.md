@@ -1,6 +1,7 @@
 # WebGPU
 
-If your game uses Three.js, read [Three.js](three.md) instead: that renderer is finished.
+If your game uses Three.js, read [Three.js](three.md) instead: that renderer is finished. If you have no renderer yet and
+want lamplight, shadows and mirrors, there is [one that follows rays](traced.md).
 
 Spawn's engine owns the graphics card. Games cannot ask for a device of their own. So a game with a WebGPU renderer
 cannot simply run, and no bridge can change that by itself.

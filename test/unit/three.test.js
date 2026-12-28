@@ -11,7 +11,7 @@ const { List } = await import("../../bridge/three/list.js");
 const { NUMBERS, numbersOf } = await import("../../bridge/three/materials.js");
 const { buffers, FRAME, shader } = await import("../../bridge/three/scene.js");
 const { cut, direction, half, layOut, PIECE, versionOf, WORDS } = await import("../../bridge/three/shapes.js");
-const { levelsOf, resized } = await import("../../bridge/three/texels.js");
+const { levelsOf, resized } = await import("../../bridge/gpu/texels.js");
 
 const near = (one, other, most = 1e-3) => assert.ok(Math.abs(one - other) < most, `${one} is not ${other}`);
 

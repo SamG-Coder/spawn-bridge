@@ -30,6 +30,7 @@ It is a module, so it may compute things. A name that is no setting is an error,
 | [`players`](#players) | `8` | How many people fit into a room |
 | [`boards`](#boards) | `{}` | Leaderboards |
 | [`three`](three.md#turning-it-on) | `false` | `true`, or an object with sizes, if the game draws with Three.js |
+| [`traced`](traced.md#turning-it-on) | `false` | `true`, if the game draws with the renderer that follows rays |
 | [`query`](#query) | `""` | The end of the page's address |
 | [`styles`](#styles) | `[]` | More CSS, only for Spawn |
 | [`things`](#things) | `"bridge/things/"` | What the names of the bridge's things begin with |

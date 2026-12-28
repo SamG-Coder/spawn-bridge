@@ -44,6 +44,7 @@ Do not edit these files. The next run replaces them. Use [`overrides`](configura
 | `files/` | `fetch` |
 | `net/` | The room and the leaderboards |
 | `gpu/` | The card that listens, for WebGPU games |
+| `three/`, `traced/` | Renderers, only in games whose settings ask for one: for [Three.js](three.md), and one that [follows rays](traced.md) |
 | `things/` | One small file for each property that lies on a thing of Spawn's |
 
 Things know nothing about pages, the DOM knows nothing about boxes, and styles know nothing about either: they are

@@ -2,7 +2,7 @@
 // that have many layers of the same size: one for colours, one for everything that only means numbers.
 
 import { size as SIDE } from "./settings.js";
-import { asBytes, flipped, levelsOf, resized } from "./texels.js";
+import { asBytes, flipped, levelsOf, resized } from "../gpu/texels.js";
 
 const empty = (format) => ({
   source: new Uint8Array(0),

@@ -87,6 +87,7 @@ Games that use a framework or packages from npm have to be bundled first, with e
 - [Multiplayer](docs/multiplayer.md): the people in the room, and leaderboards
 - [Testing](docs/testing.md): the stand, scenarios and the browser driver
 - [Three.js](docs/three.md): scenes in 3D
+- [A renderer that follows rays](docs/traced.md): lamplight, shadows, mirrors and glass, without baking anything
 - [WebGPU](docs/webgpu.md): bringing a renderer of your own
 
 **How it works**

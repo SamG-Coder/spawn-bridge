@@ -44,6 +44,7 @@ const SETTINGS = {
     check: (value) => typeof value === "boolean" || isThree(value),
     wants: "true, or an object such as { texture: 1024, shadow: 4096 }",
   },
+  traced: { otherwise: false, check: (value) => typeof value === "boolean", wants: "true or false" },
   query: { otherwise: "", check: (value) => /^(\?.*)?$/.test(value), wants: 'a text such as "?debug"' },
   players: {
     otherwise: 8,
@@ -69,6 +70,7 @@ export function complete(said, folder) {
     if (value !== null && value !== otherwise && !check(value)) throw new Error(`"${name}" has to be ${wants}`);
     settings[name] = value;
   }
+  if (settings.three && settings.traced) throw new Error('"three" and "traced" draw the same place: take one of them');
   const at = (name) => path.resolve(folder, name);
   return {
     ...settings,

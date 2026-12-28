@@ -65,11 +65,16 @@ export async function pack(settings, say = () => {}) {
 }
 
 /** The files of the bridge that a game needs: the names they get, and where they are. */
-function bridgeFor({ three }) {
+function bridgeFor(settings) {
   const files = new Map(filesIn(BRIDGE).map((name) => [name, name]));
-  for (const name of files.keys()) if (!three && name.startsWith("three/")) files.delete(name);
-  // The page's own canvases then lie on the scene.
-  if (three) files.set("page/picture.js", "three/picture.js").delete("three/picture.js");
+  for (const renderer of world.RENDERERS) {
+    if (settings[renderer]) {
+      // It says what lies behind the page: with Three.js, for example, the page's own canvases on the scene.
+      files.set("page/picture.js", `${renderer}/picture.js`).delete(`${renderer}/picture.js`);
+    } else {
+      for (const name of files.keys()) if (name.startsWith(`${renderer}/`)) files.delete(name);
+    }
+  }
   return files;
 }
 

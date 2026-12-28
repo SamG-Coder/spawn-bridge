@@ -5,8 +5,12 @@ const HEAD = "Written by the packer of spawn-bridge. Do not edit";
 /** What the names of the bridge's things begin with, unless a game says something else. */
 export const THINGS = "bridge/things/";
 
+/** Renderers that a game may ask for in its settings: folders of the bridge, and names in `window.host`. */
+export const RENDERERS = ["three", "traced"];
+
 /** The script that Spawn runs first. */
-export function bootScript({ entries, players, options, three }) {
+export function bootScript({ entries, players, options, ...settings }) {
+  const renderer = RENDERERS.find((name) => settings[name]);
   const load = (name) => `    await (await late(() => import(${JSON.stringify(`./game/${name}`)}))).ready;\n`;
   const run = entries.map(load).join("");
   return [
@@ -14,7 +18,7 @@ export function bootScript({ entries, players, options, three }) {
     'import { late } from "./bridge/files/late.js";',
     'import { start } from "./bridge/start.js";',
     'import * as content from "./bridge/content.js";',
-    ...(three ? ['import { isBusy, three } from "./bridge/three/index.js";'] : []),
+    ...(renderer ? [`import { isBusy, ${renderer} } from "./bridge/${renderer}/index.js";`] : []),
     ...(options ? [`import options from ${JSON.stringify(`./${options}`)};`] : []),
     "",
     "// How many people fit into one room. Spawn reads this line before anything runs, so it has to be a plain number.",
@@ -22,7 +26,7 @@ export function bootScript({ entries, players, options, three }) {
     "",
     "start({",
     "  content,",
-    ...(three ? ["  isBusy,", "  three,"] : []),
+    ...(renderer ? ["  isBusy,", `  ${renderer},`] : []),
     ...(options ? ["  ...options,"] : []),
     "  async run() {",
     `${run}  },`,

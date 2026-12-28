@@ -242,3 +242,22 @@ test("the renderer for Three.js is only there for games that want it", async (t)
   assert.match(read(deep, "world.yml"), /bridge\/three\/scene, boot\]/);
   assert.throws(() => complete({ three: { texture: 500 } }, game), /"three" has to be/);
 });
+
+test("the renderer that follows rays is only there for games that want it", async (t) => {
+  const page = { "index.html": '<script type="module" src="a.js"></script>', "a.js": "1;\n" };
+  const [game, plain, lit] = [folderWith(t, page), folderWith(t), folderWith(t)];
+  await pack(complete({ out: plain }, game));
+  await pack(complete({ out: lit, traced: true }, game));
+  assert.ok(!filesIn(plain).some((name) => name.startsWith("bridge/traced/")));
+  assert.ok(!filesIn(lit).some((name) => name.startsWith("bridge/three/")));
+  assert.match(read(lit, "boot.js"), /import { isBusy, traced } from "\.\/bridge\/traced\/index\.js";/);
+  assert.match(read(lit, "boot.js"), /  isBusy,\n  traced,\n/);
+  assert.match(read(lit, "bridge/page/picture.js"), /tracedShown/);
+  // Whatever the files import has to be there as well.
+  for (const name of filesIn(lit).filter((it) => it.startsWith("bridge/traced/"))) {
+    for (const [, from] of read(lit, name).matchAll(/ from "(\..+)";/g)) {
+      assert.ok(filesIn(lit).includes(path.posix.join(path.posix.dirname(name), from)), `${name} imports ${from}`);
+    }
+  }
+  assert.throws(() => complete({ three: true, traced: true }, game), /take one of them/);
+});
