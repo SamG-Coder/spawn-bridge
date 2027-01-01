@@ -8,7 +8,7 @@ const { document } = await import("../../bridge/page/names.js");
 const { PageEvent } = await import("../../bridge/page/dom/events.js");
 const { layout, Rect } = await import("../../bridge/page/dom/layout.js");
 const { states } = await import("../../bridge/page/dom/states.js");
-const { point } = await import("../../bridge/page/input/pointer.js");
+const { point, tellLate } = await import("../../bridge/page/input/pointer.js");
 const { dress, resize, restyle } = await import("../../bridge/page/style/restyle.js");
 const { parseSheet } = await import("../../bridge/page/style/sheet.js");
 
@@ -41,4 +41,36 @@ for (const end of ["pointerup", "pointercancel"]) {
     assert.equal(next, "right");
     assert.equal(active, 0);
   });
+}
+
+// Browsers make no click of a finger that has strayed, and some tell of none at all.
+for (const [name, { strays = 0, tells = false, leaves = false, off = false, clicks }] of Object.entries({
+  "a finger that strays within a button presses it": { strays: 20, clicks: 1 },
+  "a click the browser tells of is not told twice": { tells: true, clicks: 1 },
+  "a finger that leaves the button does not press it": { leaves: true, clicks: 0 },
+  "a button that is switched off is not pressed": { strays: 20, off: true, clicks: 0 },
+})) {
+  test(name, () => {
+    document.body.innerHTML = '<button id="left">Play</button><canvas id="right"></canvas>';
+    restyle();
+    const button = document.getElementById("left");
+    button.disabled = off;
+    const heard = [];
+    for (const type of ["mousedown", "mouseup", "click"]) button.addEventListener(type, () => heard.push(type));
+    const at = leaves ? 75 : 25 + strays;
+    touch("pointerdown", 25);
+    if (strays || leaves) touch("pointermove", at);
+    touch("pointerup", at);
+    const mouse = () => ["mousedown", "mouseup", "click"].forEach((type) => touchMouse(type, at));
+    if (tells) mouse();
+    for (let frame = 0; frame < 10; frame += 1) tellLate();
+    assert.equal(heard.filter((type) => type === "click").length, clicks);
+    // What comes even later is the same press.
+    if (!tells && clicks) mouse();
+    assert.deepEqual(heard, clicks ? ["mousedown", "mouseup", "click"] : []);
+  });
+}
+
+function touchMouse(type, clientX) {
+  point(new PageEvent(type, { pointerId: 2, pointerType: "touch", button: 0, clientX, clientY: 25 }));
 }

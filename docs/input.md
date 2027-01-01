@@ -13,6 +13,9 @@ They carry `clientX`, `clientY`, `movementX`, `movementY`, `button`, `buttons`, 
 
 - `:hover` and `:active` follow the pointer.
 - As in browsers, a finger stays with the element that it has touched first until it is lifted.
+- A finger that is lifted over the button it came down on presses it, even if it has strayed on the way. Browsers send no
+  `click` then. This holds for `<button>`, `<a>`, `<label>`, `<summary>` and `role="button"`; a canvas gets its clicks
+  from the browser as before.
 - **There are no `touchstart` and `touchmove` events.** Use pointer events, which cover the mouse as well.
 - `document.elementFromPoint()` is not there. `event.target` is.
 

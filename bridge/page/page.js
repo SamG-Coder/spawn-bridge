@@ -16,6 +16,7 @@ import { window } from "./browser/window.js";
 import { PageEvent, send } from "./dom/events.js";
 import { layout } from "./dom/layout.js";
 import { noticeFrame, watchAttention } from "./input/attention.js";
+import { tellLate } from "./input/pointer.js";
 import { listenToPlayer } from "./input/heard.js";
 import { advance } from "./motion/moving.js";
 import { started } from "./motion/played.js";
@@ -90,6 +91,7 @@ export function turn(now, { canvas }) {
   begin(now * 1000);
   measure(canvas);
   noticeFrame();
+  tellLate();
   noticeFilling();
   finish();
   advance();

@@ -1,6 +1,7 @@
 // The mouse and fingers go to whatever lies under them, and do there what they do in every browser: press, give the
 // focus, drag sliders and click.
 
+import { attempt } from "../browser/tasks.js";
 import { window } from "../browser/window.js";
 import { PageEvent, send } from "../dom/events.js";
 import { lineage, mark, states } from "../dom/states.js";
@@ -15,12 +16,27 @@ let pressed = null;
 /** The slider that is being dragged, and by whom. */
 let dragged = null;
 
+/** What a finger presses by being lifted over it. */
+const BUTTONS = "button, a, label, summary, [role=button]";
+/** So many frames a browser may take to tell of the click of a finger that was lifted. */
+const WAIT = 3;
+/** The press of a finger that the browser has not told of yet: `{ event, button, isQuiet, frames }`. */
+let waiting = null;
+/** By finger: whether the page has prevented what comes of its press. */
+const quiet = new Set();
+/** Whether the last finger's press was told without the browser. Should it still come, it is the same one again. */
+let isTold = false;
+
 /** Whether the last finger has moved a list. What browsers say of the mouse after that was not meant. */
 let hasScrolled = false;
 
 /** Something happened to the mouse or to a finger. */
 export function point(event) {
-  if (isScrolling(event)) return;
+  if (event.type === "pointerdown") {
+    pressWaiting();
+    isTold = false;
+  } else if (event.type === "click") waiting = null;
+  if (isScrolling(event) || (isTold && PRESSES.has(event.type))) return;
   const target = targetOf(event);
   if (!target) return;
   if (event.type === "pointermove" && event.pointerType === "mouse") hover(target);
@@ -28,9 +44,46 @@ export function point(event) {
   if (PRESSES.has(event.type) && lineage(target).some((element) => element.disabled)) return;
   locate(event, target);
   const allowed = send(target, event);
+  if (event.type === "pointerup" && event.pointerType === "touch") expectClick(event, target);
+  if (event.type === "pointerdown") quiet[allowed ? "delete" : "add"](event.pointerId);
   // A finger has left even when the game calls preventDefault. The next one can have the same id.
   if (allowed || isRelease(event)) REACTIONS[event.type]?.(event, target);
 }
+
+/**
+ * A finger was lifted. Browsers only make a click of it if it has hardly moved, and some tell of none at all. On phones
+ * that leaves players with buttons that do nothing. So whoever lifts a finger over the button it came down on has
+ * pressed it, however far it has strayed.
+ */
+function expectClick(event, touchedFirst) {
+  const button = touchedFirst.closest?.(BUTTONS);
+  if (!button?.contains(elementAt(event.clientX, event.clientY))) return;
+  waiting = { event, button, isQuiet: quiet.has(event.pointerId), frames: 0 };
+}
+
+/** A frame has begun. What the browser has not told of by now, it will not. */
+export function tellLate() {
+  if (waiting && ++waiting.frames > WAIT) attempt(pressWaiting);
+}
+
+function pressWaiting() {
+  if (!waiting) return;
+  const { event, button, isQuiet } = waiting;
+  waiting = null;
+  isTold = true;
+  // The page may have taken it away by now, or switched it off.
+  if (!button.contains(elementAt(event.clientX, event.clientY))) return;
+  if (lineage(button).some((element) => element.disabled)) return;
+  for (const type of isQuiet ? ["click"] : ["mousedown", "mouseup", "click"]) {
+    const told = new PageEvent(type, { ...fieldsOf(event), button: 0, buttons: 0, detail: 1 });
+    locate(told, button);
+    if (send(button, told)) REACTIONS[type]?.(told, button);
+  }
+}
+
+const HELD = ["ctrlKey", "metaKey", "altKey", "shiftKey"];
+const FIELDS = ["pointerId", "pointerType", "isPrimary", "clientX", "clientY", ...HELD];
+const fieldsOf = (event) => Object.fromEntries(FIELDS.map((field) => [field, event[field]]));
 
 const isRelease = ({ type }) => type === "pointerup" || type === "pointercancel";
 

@@ -21,6 +21,8 @@ version may break things, and says so here.
 - Pictures that are written into a style sheet may name parts of themselves, as in `url(#g)`.
 - The packer says which lines a `world.config.yaml` that was there already needs for the leaderboards.
 - The browser driver draws WebGL on computers without a graphics card, too.
+- Fixed: buttons on phones often did nothing. Browsers make a click of a finger only if it has hardly moved. A finger that
+  is lifted over the button it came down on now presses it, however far it has strayed in between.
 - Fixed: with `store: "folder"`, files of several megabytes never finished loading on Spawn.
 - Fixed: a script that used `innerWidth`, `innerHeight` or `devicePixelRatio` without `window.` stopped on Spawn.
 - Fixed: nothing on the page could be clicked when the body had `overflow: hidden` and everything in it was fixed or
