@@ -71,6 +71,19 @@ for (const [name, { strays = 0, tells = false, leaves = false, off = false, clic
   });
 }
 
+test("a button answers after the page has prevented a press somewhere else", () => {
+  document.body.innerHTML = '<button id="left">Once more</button><canvas id="right"></canvas>';
+  restyle();
+  let clicks = 0;
+  document.getElementById("left").addEventListener("click", () => (clicks += 1));
+  document.getElementById("right").addEventListener("pointerdown", (event) => event.preventDefault());
+  // Browsers tell of no `mousedown` then, some not even of the next one.
+  const press = (at) => ["pointerdown", "pointerup", "click"].forEach((type) => touchMouse(type, at));
+  press(75);
+  press(25);
+  assert.equal(clicks, 1);
+});
+
 function touchMouse(type, clientX) {
   point(new PageEvent(type, { pointerId: 2, pointerType: "touch", button: 0, clientX, clientY: 25 }));
 }

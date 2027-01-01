@@ -11,7 +11,7 @@ import { elementAt } from "./under.js";
 
 /** By finger: what it touched first. Until it is lifted, everything it does happens there. */
 const touched = new Map();
-/** What was under the mouse when it was pressed. */
+/** What was under the mouse or the finger when it came down. */
 let pressed = null;
 /** The slider that is being dragged, and by whom. */
 let dragged = null;
@@ -45,7 +45,11 @@ export function point(event) {
   locate(event, target);
   const allowed = send(target, event);
   if (event.type === "pointerup" && event.pointerType === "touch") expectClick(event, target);
-  if (event.type === "pointerdown") quiet[allowed ? "delete" : "add"](event.pointerId);
+  if (event.type === "pointerdown") {
+    quiet[allowed ? "delete" : "add"](event.pointerId);
+    // After `preventDefault` browsers tell of no `mousedown` any more, but still of the click.
+    if (event.button === 0) pressed = target;
+  }
   // A finger has left even when the game calls preventDefault. The next one can have the same id.
   if (allowed || isRelease(event)) REACTIONS[event.type]?.(event, target);
 }

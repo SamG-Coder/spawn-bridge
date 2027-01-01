@@ -26,6 +26,7 @@ version may break things, and says so here.
 - The browser driver can ask the frame in which Spawn runs a game: `page.everywhere()`.
 - Fixed: buttons on phones often did nothing. Browsers make a click of a finger only if it has hardly moved. A finger that
   is lifted over the button it came down on now presses it, however far it has strayed in between.
+- Fixed: no button answered any more once the page had called `preventDefault()` on a press of its canvas.
 - Fixed: with `store: "folder"`, files of several megabytes never finished loading on Spawn.
 - Fixed: a script that used `innerWidth`, `innerHeight` or `devicePixelRatio` without `window.` stopped on Spawn.
 - Fixed: nothing on the page could be clicked when the body had `overflow: hidden` and everything in it was fixed or
