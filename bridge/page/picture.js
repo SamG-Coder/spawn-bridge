@@ -7,6 +7,7 @@
 // has to export the same, and its shader has to know `bridgeScreen` and `bridgeScreenLight`.
 
 import { glass, painter } from "./canvases.js";
+import { stage } from "./stage.js";
 
 /** Whether the picture is to be drawn. */
 export const schema = { count: "u32" };
@@ -16,7 +17,7 @@ export const instances = "bridge_page_picture_count";
 export const vertexCount = 6;
 export const pointerEvents = "none";
 export const pipeline = { depthCompare: "always", depthWriteEnabled: false };
-export const textures = { bridgeGlass: { source: glass } };
+export const textures = { bridgeGlass: { source: glass }, bridgeStage: { source: stage } };
 
 export const shader = `
   struct VertexOutput {
@@ -37,7 +38,12 @@ export const shader = `
   }
 
   fn bridgeScreenLight(place: vec2f) -> vec3f {
-      return textureSampleLevel(bridgeGlass, linearSampler, place / camera.display, 0.0).rgb;
+      let at = place / camera.display;
+      // A glass of a single point says that the stage is the whole picture: see canvases.js.
+      if (textureDimensions(bridgeGlass).x == 1u) {
+          return textureSampleLevel(bridgeStage, linearSampler, at, 0.0).rgb;
+      }
+      return textureSampleLevel(bridgeGlass, linearSampler, at, 0.0).rgb;
   }
 
   // The engine knows both of these by name.
@@ -51,4 +57,4 @@ export const shader = `
 `;
 
 /** Paints what the canvases of the page show by now. Called in each frame in which the game may have painted. */
-export const paint = painter("bridge/page/picture");
+export const paint = painter("bridge/page/picture", { knowsStage: true });

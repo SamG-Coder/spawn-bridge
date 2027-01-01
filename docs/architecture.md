@@ -42,6 +42,7 @@ Do not edit these files. The next run replaces them. Use [`overrides`](configura
 | `page/input/` | What the player does |
 | `page/boxes/` | Turns styled elements into Spawn's boxes |
 | [`page/picture.js`](../bridge/page/picture.js) | Paints canvases behind the boxes |
+| [`page/stage.js`](../bridge/page/stage.js) | The canvas that is shown without a copy |
 | `files/` | `fetch` |
 | `net/` | The room, the leaderboards and the shop |
 | `gpu/` | The card that listens, for WebGPU games |

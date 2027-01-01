@@ -4,6 +4,7 @@
 import { rect } from "./boxes/places.js";
 import { behind } from "./boxes/tree.js";
 import { window } from "./browser/window.js";
+import { stage } from "./stage.js";
 import { news } from "./style/restyle.js";
 
 export const glass = new OffscreenCanvas(1, 1);
@@ -24,8 +25,11 @@ export function findCanvases() {
  * Returns what paints the glass, to be called in each frame in which the game may have painted. The glass is shown by a
  * thing with the property `name`, whose `count` says whether it is to be drawn. Where no canvas is, the glass has the
  * colour of the page's ground, or nothing at all if it `isClear`.
+ *
+ * With `knowsStage` the glass shrinks to a single point as long as the stage is the whole picture (see `stage.js`), and
+ * whoever shows the glass is to show the stage in place of it.
  */
-export function painter(name, { isClear = false } = {}) {
+export function painter(name, { isClear = false, knowsStage = false } = {}) {
   /** Everything else on the screen lies in front of it. */
   const thing = spawn({ [name]: { count: 0 }, at: [0, 0, 0, -1] });
   const show = (count) => {
@@ -34,8 +38,29 @@ export function painter(name, { isClear = false } = {}) {
   return () => {
     const painted = findCanvases().filter(({ surface }) => surface);
     show(Number(painted.length > 0));
-    if (painted.length > 0) paint(painted, isClear ? null : groundOf(window.document));
+    if (knowsStage && painted.length === 1 && isStage(painted[0])) shrink();
+    else if (painted.length > 0) paint(painted, isClear ? null : groundOf(window.document));
   };
+}
+
+/** Most games have one canvas, and it fills the display. Copying it would cost as much as painting it did. */
+function isStage(canvas) {
+  if (canvas.surface !== stage) return false;
+  const { left, top, width, height } = rect(canvas);
+  const { innerWidth, innerHeight } = window;
+  const isWhole = [left, top, width - innerWidth, height - innerHeight].every((off) => Math.abs(off) < 1);
+  const { look } = canvas.appearance;
+  // The card smoothes as it enlarges, and leaves points out when it has to make something much smaller.
+  const isSmooth = !/pixelated|crisp-edges/.test(look.get("image-rendering"));
+  const isFine = stage.width <= innerWidth * window.devicePixelRatio * MOST;
+  return isWhole && isSmooth && isFine && look.get("opacity", "1") === "1" && stage.width > 0 && stage.height > 0;
+}
+
+/** So many times as many points as the display has may a canvas have that the card is to make smaller by itself. */
+const MOST = 1.5;
+
+function shrink() {
+  if (glass.width !== 1 || glass.height !== 1) Object.assign(glass, { width: 1, height: 1 });
 }
 
 function paint(canvases, ground) {

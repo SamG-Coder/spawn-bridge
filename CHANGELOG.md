@@ -21,6 +21,9 @@ version may break things, and says so here.
 - Pictures that are written into a style sheet may name parts of themselves, as in `url(#g)`.
 - The packer says which lines a `world.config.yaml` that was there already needs for the leaderboards.
 - The browser driver draws WebGL on computers without a graphics card, too.
+- **Games with one 2D canvas run much faster**: if it fills the display and is asked for with `{ alpha: false }`, the card
+  shows it as it is, without a copy in every frame.
+- The browser driver can ask the frame in which Spawn runs a game: `page.everywhere()`.
 - Fixed: buttons on phones often did nothing. Browsers make a click of a finger only if it has hardly moved. A finger that
   is lifted over the button it came down on now presses it, however far it has strayed in between.
 - Fixed: with `store: "folder"`, files of several megabytes never finished loading on Spawn.

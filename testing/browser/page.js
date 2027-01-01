@@ -52,6 +52,17 @@ export class Page {
     return this.#wire.send(method, params, this.#session);
   }
 
+  /**
+   * Says it to the page and to every frame in it that comes from elsewhere. Spawn runs every game in one, with a
+   * processor of its own, so a brake or a profile that only the page hears of says nothing about the game. Returns the
+   * answers, without those of frames that do not know the question.
+   */
+  async everywhere(method, params) {
+    const sessions = [this.#session, ...this.#frames.keys()];
+    const answers = await Promise.allSettled(sessions.map((session) => this.#wire.send(method, params, session)));
+    return answers.filter(({ status }) => status === "fulfilled").map(({ value }) => value);
+  }
+
   async prepare({ width, height, scale, touch, language }) {
     this.#touch = touch;
     await Promise.all([this.send("Page.enable"), this.#watch(this.#session)]);

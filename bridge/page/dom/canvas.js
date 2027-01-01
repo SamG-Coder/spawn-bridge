@@ -1,5 +1,6 @@
 // `<canvas>`. What is painted on it is shown by `picture.js`, behind the interface.
 
+import { takeStage } from "../stage.js";
 import { changes } from "./changes.js";
 import { HTMLElement } from "./html_element.js";
 
@@ -49,7 +50,8 @@ export class HTMLCanvasElement extends HTMLElement {
   }
 
   #paint(options) {
-    this.surface = new OffscreenCanvas(this.#width, this.#height);
+    this.surface = takeStage(this, options) ?? new OffscreenCanvas(1, 1);
+    Object.assign(this.surface, { width: this.#width, height: this.#height });
     const context = this.surface.getContext("2d", options);
     // Elements of this page mean nothing to a real canvas, but what is behind them does.
     const draw = context.drawImage;

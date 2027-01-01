@@ -61,6 +61,10 @@ style sheet may be added by a script. Sheets have to be in the page when it is p
 **My canvas does not cover the text.** It cannot: see
 [Compatibility](compatibility.md#what-a-game-can-draw-with).
 
+**My 2D game is slow on Spawn.** Use one canvas that fills the display, and ask for it with
+`getContext("2d", { alpha: false })`. The card then shows it as it is. With several canvases, or one that is
+transparent, the bridge has to copy everything once more in each frame, which can cost as much as the game itself.
+
 **The canvas is black or missing.** Something in the page may cover it. A full-size element with a background lies
 above the canvas even if it comes first in the HTML.
 
